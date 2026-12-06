@@ -111,3 +111,11 @@ test("rejects unknown calendar statuses", () => {
     status: "probably_no_draw"
   }), /no está reconocido/);
 });
+
+test("rejects impossible calendar dates", () => {
+  assert.throws(() => validateCalendarEntry({
+    date: "2026-02-30",
+    status: CALENDAR_STATUSES.NO_DRAW_ASSUMED,
+    note: "Prueba de fecha imposible."
+  }), /fecha.*válida/);
+});

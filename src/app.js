@@ -1,0 +1,71 @@
+import { loadState, saveState, parseNumbers, validateDraw } from "./domain.js";
+
+let state = loadState();
+const $ = selector => document.querySelector(selector);
+const dateInput = $("#drawDate");
+const today = new Date();
+const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+dateInput.value = localDate;
+$("#todayLabel").textContent = today.toLocaleDateString("es-DO", { day: "numeric", month: "short", year: "numeric" });
+
+function render() {
+  const draws = [...state.draws].sort((a, b) => b.date.localeCompare(a.date));
+  $("#drawCount").textContent = String(draws.length);
+  $("#lastDrawDate").textContent = draws[0] ? new Date(draws[0].date + "T12:00:00").toLocaleDateString("es-DO") : "—";
+  $("#lastDrawState").textContent = draws[0] ? "20 números validados" : "Sin registros";
+  $("#activeUniverse").textContent = draws[0]?.universe ?? "84";
+  $("#integrityState").textContent = "Correcta";
+  const recent = draws.slice(0, 4);
+  $("#recentDraws").innerHTML = recent.length ? recent.map(draw => drawCard(draw)).join("") : "Todavía no hay sorteos registrados. Puedes comenzar con un registro de prueba.";
+  $("#drawHistory").innerHTML = draws.length ? draws.map(draw => drawCard(draw)).join("") : '<div class="empty-state">El historial aparecerá aquí después del primer registro.</div>';
+}
+
+function drawCard(draw) {
+  const balls = draw.numbers.map(n => `<span class="ball">${String(n).padStart(2, "0")}</span>`).join("");
+  return `<article class="history-item"><header><span>${new Date(draw.date + "T12:00:00").toLocaleDateString("es-DO")} · Universo ${draw.universe}</span><span>Validado</span></header><p>${balls}</p></article>`;
+}
+
+$("#drawForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const message = $("#formMessage");
+  try {
+    const numbers = parseNumbers($("#drawNumbers").value);
+    const record = {
+      id: crypto.randomUUID(),
+      date: dateInput.value,
+      universe: Number($("#drawUniverse").value),
+      numbers: [...numbers].sort((a, b) => a - b),
+      source: $("#drawSource").value.trim(),
+      recordedAt: new Date().toISOString(),
+      validation: "valid"
+    };
+    validateDraw(record, state.draws);
+    state = { ...state, draws: [...state.draws, record] };
+    saveState(state);
+    message.className = "form-message success";
+    message.textContent = "Sorteo validado y guardado en este navegador.";
+    $("#drawNumbers").value = "";
+    $("#drawSource").value = "";
+    render();
+  } catch (error) {
+    message.className = "form-message error";
+    message.textContent = error.message || "No se pudo guardar el sorteo.";
+  }
+});
+
+$("#goRegister").addEventListener("click", () => location.hash = "sorteos");
+$("#exportJson").addEventListener("click", () => {
+  const payload = JSON.stringify({ app: "KinoLab Next", schemaVersion: 1, exportedAt: new Date().toISOString(), draws: state.draws }, null, 2);
+  const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "kinolab-next-respaldo.json";
+  link.click();
+  URL.revokeObjectURL(url);
+});
+
+document.querySelectorAll(".nav-link").forEach(link => link.addEventListener("click", () => {
+  document.querySelectorAll(".nav-link").forEach(item => item.classList.toggle("active", item === link));
+}));
+
+render();

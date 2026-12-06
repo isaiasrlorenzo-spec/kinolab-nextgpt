@@ -119,3 +119,35 @@ test("rejects impossible calendar dates", () => {
     note: "Prueba de fecha imposible."
   }), /fecha.*válida/);
 });
+
+test("restores calendar annotations from a JSON backup and preserves provisional status", () => {
+  const preview = previewHistoricalImport({
+    draws: [],
+    calendar: [{ date: "2025-12-24", status: "no_draw_assumed", note: "Ausencia asumida provisionalmente." }]
+  });
+  assert.equal(preview.valid, true);
+  assert.equal(preview.count, 0);
+  assert.equal(preview.calendarCount, 1);
+  assert.equal(preview.calendarRecords[0].provisional, true);
+});
+
+test("rejects calendar dates already present locally", () => {
+  const entry = { date: "2025-12-24", status: "no_draw_assumed", note: "Provisional." };
+  const preview = previewHistoricalImport({ draws: [], calendar: [entry] }, [], [entry]);
+  assert.equal(preview.valid, false);
+  assert.match(preview.issues.join(" "), /no se sobrescribirá/);
+});
+
+test("rejects malformed calendar data instead of silently ignoring it", () => {
+  const preview = previewHistoricalImport({ draws: [], calendar: "incorrecto" });
+  assert.equal(preview.valid, false);
+  assert.match(preview.issues.join(" "), /debe ser una lista/);
+});
+
+test("rejects a calendar annotation that conflicts with a draw on the same date", () => {
+  const draw = { date: "2025-12-24", universe: 84, numbers: validNumbers };
+  const entry = { date: "2025-12-24", status: "no_draw_assumed", note: "Provisional." };
+  const preview = previewHistoricalImport({ draws: [draw], calendar: [entry] });
+  assert.equal(preview.valid, false);
+  assert.match(preview.issues.join(" "), /también figura como sorteo/);
+});

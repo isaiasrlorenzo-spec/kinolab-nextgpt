@@ -173,3 +173,14 @@ test("staged Dec 2025–Jan 2026 history contains 58 valid draws for review", ()
   assert.equal(preview.records.filter((draw) => draw.date.startsWith("2026-01")).length, 30);
   assert.ok(preview.records.every((draw) => draw.source.includes("RDLotto")));
 });
+
+
+test("consolidated history preserves per-draw secondary verification metadata", () => {
+  const payload = JSON.parse(readFileSync(new URL("../data/historico-super-kino-tv-2025-12_2026-01.json", import.meta.url), "utf8"));
+  const preview = previewHistoricalImport(payload);
+  assert.equal(preview.valid, true, preview.issues.join(" "));
+  assert.equal(preview.count, 58);
+  assert.equal(preview.records.filter((draw) => draw.verification?.status === "secondary_match").length, 8);
+  assert.equal(preview.records.filter((draw) => draw.verification?.status === "primary_only_pending_secondary").length, 50);
+  assert.ok(preview.records.find((draw) => draw.date === "2025-12-01").verification.secondarySource.url.includes("diariolibre.com"));
+});

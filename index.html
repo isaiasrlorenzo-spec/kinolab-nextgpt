@@ -87,6 +87,28 @@
             <button class="button subtle full-width" id="previewImport" type="button">Revisar archivo</button>
             <div id="importPreview" class="form-message" role="status" aria-live="polite"></div>
             <button class="button primary full-width" id="confirmImport" type="button" disabled hidden>Confirmar e incorporar sorteos</button>
+            <hr>
+            <h3>Calendario de actividad</h3>
+            <p class="field-hint">Registra fechas sin resultado y conserva si la suspensión está confirmada o si se trata de una suposición provisional.</p>
+            <form id="calendarForm">
+              <label for="calendarDate">Fecha</label>
+              <input id="calendarDate" type="date" required>
+              <label for="calendarStatus">Estado de la fecha</label>
+              <select id="calendarStatus">
+                <option value="no_draw_assumed">Sin sorteo asumido (provisional)</option>
+                <option value="suspension_confirmed">Suspensión confirmada</option>
+                <option value="result_pending">Resultado pendiente</option>
+                <option value="investigation_pending">Pendiente de investigación</option>
+                <option value="discrepancy">Discrepancia entre fuentes</option>
+              </select>
+              <label for="calendarNote">Nota / motivo</label>
+              <input id="calendarNote" type="text" maxlength="240" placeholder="Ej.: No se localizó resultado; se asume sin sorteo">
+              <label for="calendarSource">Fuente de verificación (si está confirmada)</label>
+              <input id="calendarSource" type="text" maxlength="240" placeholder="Enlace o referencia consultada">
+              <button class="button subtle full-width" type="submit">Guardar estado de fecha</button>
+              <div id="calendarMessage" class="form-message" role="status" aria-live="polite"></div>
+            </form>
+            <div id="calendarHistory" class="calendar-list"><div class="empty-state">Todavía no hay fechas clasificadas.</div></div>
           </section>
         </div>
       </section>

@@ -151,3 +151,14 @@ test("rejects a calendar annotation that conflicts with a draw on the same date"
   assert.equal(preview.valid, false);
   assert.match(preview.issues.join(" "), /también figura como sorteo/);
 });
+
+import { readFileSync } from "node:fs";
+
+test("provisional calendar package can be previewed by the historical importer", () => {
+  const payload = JSON.parse(readFileSync(new URL("../data/calendario-ausencias-provisionales-2025-2026.json", import.meta.url), "utf8"));
+  const preview = previewHistoricalImport(payload);
+  assert.equal(preview.valid, true, preview.issues.join(" "));
+  assert.equal(preview.count, 0);
+  assert.equal(preview.calendarCount, 8);
+  assert.ok(preview.calendarRecords.every((entry) => entry.provisional === true));
+});

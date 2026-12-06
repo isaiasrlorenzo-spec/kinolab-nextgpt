@@ -68,3 +68,46 @@ test("rejects an import file without a draws array", () => {
   const preview = previewHistoricalImport({ results: [] });
   assert.equal(preview.valid, false);
 });
+
+
+import { CALENDAR_STATUSES, validateCalendarEntry } from "../src/calendar.js";
+
+test("keeps an assumed no-draw date explicitly provisional", () => {
+  const entry = validateCalendarEntry({
+    date: "2025-12-24",
+    status: CALENDAR_STATUSES.NO_DRAW_ASSUMED,
+    note: "No se localizó resultado; se asume sin sorteo para este experimento."
+  });
+  assert.equal(entry.provisional, true);
+  assert.equal(entry.status, "no_draw_assumed");
+});
+
+test("does not allow an assumed no-draw date without an explanatory note", () => {
+  assert.throws(() => validateCalendarEntry({
+    date: "2025-12-24",
+    status: CALENDAR_STATUSES.NO_DRAW_ASSUMED
+  }), /nota/);
+});
+
+test("requires a source for confirmed suspensions", () => {
+  assert.throws(() => validateCalendarEntry({
+    date: "2025-12-25",
+    status: CALENDAR_STATUSES.SUSPENSION_CONFIRMED
+  }), /fuente/);
+});
+
+test("accepts a confirmed suspension when its source is recorded", () => {
+  const entry = validateCalendarEntry({
+    date: "2025-12-25",
+    status: CALENDAR_STATUSES.SUSPENSION_CONFIRMED,
+    source: "Registro consultado del calendario de resultados"
+  });
+  assert.equal(entry.provisional, false);
+});
+
+test("rejects unknown calendar statuses", () => {
+  assert.throws(() => validateCalendarEntry({
+    date: "2025-12-26",
+    status: "probably_no_draw"
+  }), /no está reconocido/);
+});

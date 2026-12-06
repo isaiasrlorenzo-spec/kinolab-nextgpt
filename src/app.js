@@ -121,7 +121,7 @@ $("#previewImport").addEventListener("click", async () => {
 
   try {
     const payload = JSON.parse(await file.text());
-    const preview = previewHistoricalImport(payload, state.draws);
+    const preview = previewHistoricalImport(payload, state.draws, state.calendar);
     if (!preview.valid) {
       output.className = "form-message error";
       output.textContent = "No se puede importar todavía: " + preview.issues.slice(0, 5).join(" · ");
@@ -129,9 +129,9 @@ $("#previewImport").addEventListener("click", async () => {
     }
 
     const dates = preview.records.map(item => item.date).sort();
-    pendingImport = preview.records;
+    pendingImport = { draws: preview.records, calendar: preview.calendarRecords };
     output.className = "form-message success";
-    output.textContent = `Vista previa correcta: ${preview.count} sorteos, desde ${dates[0]} hasta ${dates[dates.length - 1]}. No se ha guardado nada todavía.`;
+    output.textContent = "Vista previa correcta: " + preview.count + " sorteos y " + preview.calendarCount + " anotaciones de calendario" + (dates.length ? ", sorteos desde " + dates[0] + " hasta " + dates[dates.length - 1] : "") + ". No se ha guardado nada todavía.";
     confirmButton.disabled = false;
     confirmButton.hidden = false;
   } catch {
@@ -141,19 +141,20 @@ $("#previewImport").addEventListener("click", async () => {
 });
 
 $("#confirmImport").addEventListener("click", () => {
-  if (!pendingImport?.length) return;
+  if (!pendingImport || (!pendingImport.draws.length && !pendingImport.calendar.length)) return;
   const now = new Date().toISOString();
-  const imported = pendingImport.map(record => ({
+  const imported = pendingImport.draws.map(record => ({
     ...record,
     id: crypto.randomUUID(),
     recordedAt: now,
     validation: "valid"
   }));
-  state = { ...state, draws: [...state.draws, ...imported] };
+  const importedCalendar = pendingImport.calendar;
+  state = { ...state, draws: [...state.draws, ...imported], calendar: [...state.calendar, ...importedCalendar] };
   saveState(state);
   pendingImport = null;
   $("#importPreview").className = "form-message success";
-  $("#importPreview").textContent = `Importación completada: ${imported.length} sorteos incorporados. Exporta un respaldo como medida de seguridad.`;
+  $("#importPreview").textContent = "Importación completada: " + imported.length + " sorteos y " + importedCalendar.length + " anotaciones del calendario incorporados. Exporta un respaldo como medida de seguridad.";
   $("#confirmImport").disabled = true;
   $("#confirmImport").hidden = true;
   $("#historyFile").value = "";

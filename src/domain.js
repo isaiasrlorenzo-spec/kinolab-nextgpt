@@ -31,11 +31,11 @@ export function loadState() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
     if (!parsed || parsed.schemaVersion !== 1 || !Array.isArray(parsed.draws)) {
-      return { schemaVersion: 1, draws: [] };
+      return { schemaVersion: 1, draws: [], calendar: [] };
     }
-    return parsed;
+    return { ...parsed, calendar: Array.isArray(parsed.calendar) ? parsed.calendar : [] };
   } catch {
-    return { schemaVersion: 1, draws: [] };
+    return { schemaVersion: 1, draws: [], calendar: [] };
   }
 }
 
@@ -43,7 +43,8 @@ export function saveState(state) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({
     schemaVersion: 1,
     updatedAt: new Date().toISOString(),
-    draws: state.draws
+    draws: state.draws,
+    calendar: Array.isArray(state.calendar) ? state.calendar : []
   }));
 }
 

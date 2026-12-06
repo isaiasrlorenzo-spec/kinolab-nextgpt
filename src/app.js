@@ -1,4 +1,5 @@
 import { loadState, saveState, parseNumbers, validateDraw } from "./domain.js";
+import { previewHistoricalImport } from "./import.js";
 
 let state = loadState();
 const $ = selector => document.querySelector(selector);
@@ -54,6 +55,63 @@ $("#drawForm").addEventListener("submit", event => {
 });
 
 $("#goRegister").addEventListener("click", () => location.hash = "sorteos");
+let pendingImport = null;
+
+$("#previewImport").addEventListener("click", async () => {
+  const file = $("#historyFile").files?.[0];
+  const output = $("#importPreview");
+  const confirmButton = $("#confirmImport");
+  pendingImport = null;
+  confirmButton.disabled = true;
+  confirmButton.hidden = true;
+
+  if (!file) {
+    output.className = "form-message error";
+    output.textContent = "Selecciona primero un archivo JSON.";
+    return;
+  }
+
+  try {
+    const payload = JSON.parse(await file.text());
+    const preview = previewHistoricalImport(payload, state.draws);
+    if (!preview.valid) {
+      output.className = "form-message error";
+      output.textContent = "No se puede importar todavía: " + preview.issues.slice(0, 5).join(" · ");
+      return;
+    }
+
+    const dates = preview.records.map(item => item.date).sort();
+    pendingImport = preview.records;
+    output.className = "form-message success";
+    output.textContent = `Vista previa correcta: ${preview.count} sorteos, desde ${dates[0]} hasta ${dates[dates.length - 1]}. No se ha guardado nada todavía.`;
+    confirmButton.disabled = false;
+    confirmButton.hidden = false;
+  } catch {
+    output.className = "form-message error";
+    output.textContent = "No se pudo leer el archivo. Comprueba que sea un JSON válido.";
+  }
+});
+
+$("#confirmImport").addEventListener("click", () => {
+  if (!pendingImport?.length) return;
+  const now = new Date().toISOString();
+  const imported = pendingImport.map(record => ({
+    ...record,
+    id: crypto.randomUUID(),
+    recordedAt: now,
+    validation: "valid"
+  }));
+  state = { ...state, draws: [...state.draws, ...imported] };
+  saveState(state);
+  pendingImport = null;
+  $("#importPreview").className = "form-message success";
+  $("#importPreview").textContent = `Importación completada: ${imported.length} sorteos incorporados. Exporta un respaldo como medida de seguridad.`;
+  $("#confirmImport").disabled = true;
+  $("#confirmImport").hidden = true;
+  $("#historyFile").value = "";
+  render();
+});
+
 $("#exportJson").addEventListener("click", () => {
   const payload = JSON.stringify({ app: "KinoLab Next", schemaVersion: 1, exportedAt: new Date().toISOString(), draws: state.draws }, null, 2);
   const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));

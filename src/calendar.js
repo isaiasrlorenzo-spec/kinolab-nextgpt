@@ -18,8 +18,10 @@ export function validateCalendarEntry(entry) {
     throw new Error("La anotación del calendario debe ser un objeto.");
   }
   const { date, status, note = "", source = "" } = entry;
+  const parsedDate = new Date(String(date ?? "") + "T00:00:00.000Z");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date ?? "")) ||
-      new Date(date + "T00:00:00.000Z").toISOString?.().slice(0, 10) !== date) {
+      Number.isNaN(parsedDate.getTime()) ||
+      parsedDate.toISOString().slice(0, 10) !== date) {
     throw new Error("La fecha del calendario no es válida.");
   }
   if (!VALID_STATUSES.has(status)) {

@@ -169,3 +169,19 @@ El usuario revisará y aprobará este plano. Después se implementará por etapa
 
 ---
 Este documento describe el diseño propuesto; no afirma que las funciones estén implementadas.
+
+
+## 11. Calendario de actividad y ausencias provisionales
+
+Cada fecha del período auditado tendrá un estado independiente del registro de resultados:
+
+- `draw_recorded`: sorteo con resultado validado.
+- `suspension_confirmed`: suspensión respaldada por una fuente identificada.
+- `no_draw_assumed`: decisión provisional del experimento cuando no se localizó un resultado verificable. Debe incluir una nota explicativa y nunca se presenta como hecho confirmado.
+- `result_pending`: sorteo esperado cuyo resultado todavía no se ha localizado.
+- `investigation_pending`: fecha que requiere investigación adicional.
+- `discrepancy`: fuentes con resultados incompatibles.
+
+Las fechas que el usuario autorice tratar como días sin sorteo, pese a no poder verificarse, se registrarán como `no_draw_assumed`. Esta clasificación no crea un sorteo vacío ni aporta números al motor estadístico. Se conserva la fecha, la nota, el carácter provisional y la posibilidad de reclasificarla posteriormente mediante una operación auditada.
+
+La primera reconstrucción del histórico puede utilizar esta convención operativa para avanzar, pero los informes deben distinguir siempre entre suspensiones confirmadas y días sin sorteo asumidos. No se deben inferir fechas concretas que no hayan sido identificadas en la auditoría.

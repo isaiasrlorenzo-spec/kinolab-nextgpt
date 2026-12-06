@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b2d">
+  <meta name="description" content="KinoLab Next — laboratorio experimental de Super Kino TV">
+  <title>KinoLab Next</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#inicio"><span class="brand-mark">K</span><span>KinoLab <b>Next</b><small>LABORATORIO EXPERIMENTAL</small></span></a>
+      <nav aria-label="Navegación principal">
+        <a class="nav-link active" href="#inicio">⌂ <span>Inicio</span></a>
+        <a class="nav-link" href="#sorteos">◉ <span>Sorteos</span></a>
+        <a class="nav-link" href="#laboratorio">⌘ <span>Laboratorio</span></a>
+        <a class="nav-link" href="#estadisticas">▥ <span>Estadísticas</span></a>
+        <a class="nav-link" href="#operaciones">⚙ <span>Operaciones</span></a>
+      </nav>
+      <div class="sidebar-note"><span class="status-dot"></span> Modo local · MVP</div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div><p class="eyebrow">LEIDSA · SUPER KINO TV</p><h1>Panel de control</h1></div>
+        <div class="topbar-meta"><span class="status-pill"><i></i> Prototipo local</span><span id="todayLabel"></span></div>
+      </header>
+
+      <section id="inicio" class="view">
+        <div class="welcome-row">
+          <div><h2>Bienvenido a KinoLab Next</h2><p>Un laboratorio transparente para registrar, analizar y evaluar estrategias.</p></div>
+          <button class="button primary" id="goRegister">＋ Registrar sorteo</button>
+        </div>
+        <div class="notice"><b>Importante:</b> este prototipo todavía no consulta LEIDSA automáticamente. Los datos que registres aquí se guardan en este navegador.</div>
+        <div class="metric-grid">
+          <article class="metric-card"><span>Sorteos registrados</span><strong id="drawCount">0</strong><small>En este dispositivo</small></article>
+          <article class="metric-card"><span>Último sorteo</span><strong class="metric-text" id="lastDrawDate">—</strong><small id="lastDrawState">Sin registros</small></article>
+          <article class="metric-card"><span>Universo activo</span><strong id="activeUniverse">84</strong><small>Configurable por fecha</small></article>
+          <article class="metric-card"><span>Integridad local</span><strong class="metric-text" id="integrityState">Pendiente</strong><small>Validación del registro</small></article>
+        </div>
+        <div class="content-grid">
+          <section class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">ACTIVIDAD</p><h3>Sorteos recientes</h3></div><a href="#sorteos">Ver historial →</a></div>
+            <div id="recentDraws" class="empty-state">Todavía no hay sorteos registrados. Puedes comenzar con un registro de prueba.</div>
+          </section>
+          <section class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">LABORATORIO</p><h3>Modelos previstos</h3></div></div>
+            <ul class="model-list">
+              <li><span class="model-icon">F</span><div><b>Frecuencia</b><small>Ventanas históricas</small></div><em>Planificado</em></li>
+              <li><span class="model-icon">R</span><div><b>Recencia</b><small>Tiempo desde aparición</small></div><em>Planificado</em></li>
+              <li><span class="model-icon">P</span><div><b>Parejas y grupos</b><small>Coocurrencias</small></div><em>Planificado</em></li>
+              <li><span class="model-icon">C</span><div><b>Modelo combinado</b><small>Tres jugadas de 10</small></div><em>Planificado</em></li>
+            </ul>
+          </section>
+        </div>
+      </section>
+
+      <section id="sorteos" class="view section-spaced">
+        <div class="section-heading"><div><p class="eyebrow">REGISTRO DE DATOS</p><h2>Sorteos</h2><p>Registra un resultado de 20 números. El sistema comprobará rango y duplicados.</p></div></div>
+        <div class="content-grid draw-layout">
+          <section class="panel">
+            <h3>Registrar resultado</h3>
+            <form id="drawForm">
+              <label for="drawDate">Fecha oficial del sorteo</label>
+              <input id="drawDate" type="date" required>
+              <label for="drawUniverse">Universo aplicable</label>
+              <select id="drawUniverse"><option value="80">80 bolos</option><option value="84" selected>84 bolos</option></select>
+              <label for="drawNumbers">Los 20 números (separados por espacios, comas o guiones)</label>
+              <textarea id="drawNumbers" rows="4" placeholder="Ej.: 02, 05, 08, 11, 14 ..." required></textarea>
+              <p class="field-hint" id="numberHint">Introduce exactamente 20 números únicos dentro del universo seleccionado.</p>
+              <label for="drawSource">Fuente / observación</label>
+              <input id="drawSource" type="text" maxlength="160" placeholder="Ej.: verificado en página oficial">
+              <div id="formMessage" class="form-message" role="status" aria-live="polite"></div>
+              <button class="button primary full-width" type="submit">Validar y guardar sorteo</button>
+            </form>
+          </section>
+          <section class="panel">
+            <div class="panel-heading"><h3>Historial</h3><button class="button subtle" id="exportJson">Exportar JSON</button></div>
+            <div id="drawHistory" class="history-list"><div class="empty-state">El historial aparecerá aquí después del primer registro.</div></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="laboratorio" class="view section-spaced">
+        <div class="section-heading"><div><p class="eyebrow">ARQUITECTURA B</p><h2>Laboratorio de modelos</h2><p>Los módulos se implementarán y evaluarán de forma independiente.</p></div></div>
+        <div class="panel"><div class="notice neutral">En esta primera entrega los modelos son únicamente la estructura de navegación. No se generan predicciones ficticias ni se afirma que exista una ventaja estadística.</div></div>
+      </section>
+
+      <section id="estadisticas" class="view section-spaced">
+        <div class="section-heading"><div><p class="eyebrow">ANÁLISIS</p><h2>Centro estadístico</h2><p>Las estadísticas se habilitarán cuando exista un conjunto de sorteos validado.</p></div></div>
+        <div class="panel empty-state">Aún no hay datos suficientes para mostrar análisis.</div>
+      </section>
+
+      <section id="operaciones" class="view section-spaced">
+        <div class="section-heading"><div><p class="eyebrow">ESTADO DEL SISTEMA</p><h2>Centro de operaciones</h2></div></div>
+        <div class="metric-grid">
+          <article class="metric-card"><span>Consulta LEIDSA</span><strong class="metric-text">No conectada</strong><small>Integración pendiente</small></article>
+          <article class="metric-card"><span>Base de datos</span><strong class="metric-text">Local</strong><small>Almacenamiento del navegador</small></article>
+          <article class="metric-card"><span>Programador diario</span><strong class="metric-text">Pendiente</strong><small>Servicio en la nube no configurado</small></article>
+          <article class="metric-card"><span>Respaldo</span><strong class="metric-text">Manual</strong><small>Exporta JSON desde Sorteos</small></article>
+        </div>
+      </section>
+      <footer>KinoLab Next · Prototipo inicial · Los sorteos son aleatorios; los análisis no garantizan aciertos.</footer>
+    </main>
+  </div>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

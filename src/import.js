@@ -1,10 +1,11 @@
 import { parseNumbers, validateDraw } from "./domain.js";
+import { validateCalendarEntry } from "./calendar.js";
 
 /**
  * Valida un respaldo JSON antes de permitir que sus sorteos se incorporen.
  * No escribe en localStorage: la importación es siempre una operación en dos pasos.
  */
-export function previewHistoricalImport(payload, existingDraws = []) {
+export function previewHistoricalImport(payload, existingDraws = [], existingCalendar = []) {
   const issues = [];
   if (!payload || typeof payload !== "object" || !Array.isArray(payload.draws)) {
     return { valid: false, records: [], issues: ["El archivo debe ser JSON y contener una lista 'draws'."], count: 0 };
@@ -13,6 +14,9 @@ export function previewHistoricalImport(payload, existingDraws = []) {
   const seenDates = new Set();
   const existingDates = new Set(existingDraws.map(draw => draw.date));
   const records = [];
+  const calendarRecords = [];
+  const seenCalendarDates = new Set();
+  const existingCalendarDates = new Set(existingCalendar.map(entry => entry.date));
 
   payload.draws.forEach((item, index) => {
     const row = index + 1;
@@ -65,6 +69,32 @@ export function previewHistoricalImport(payload, existingDraws = []) {
     });
   });
 
-  if (payload.draws.length === 0) issues.push("El archivo no contiene sorteos.");
-  return { valid: issues.length === 0, records, issues, count: records.length };
+  if (payload.calendar !== undefined && !Array.isArray(payload.calendar)) {
+    issues.push("La propiedad calendar debe ser una lista de anotaciones.");
+  } else {
+    (payload.calendar ?? []).forEach((item, index) => {
+      const row = index + 1;
+      try {
+        const entry = validateCalendarEntry(item);
+        if (seenCalendarDates.has(entry.date)) {
+          issues.push("Calendario " + row + ": fecha repetida dentro del archivo (" + entry.date + ").");
+          return;
+        }
+        if (existingCalendarDates.has(entry.date)) {
+          issues.push("Calendario " + row + ": ya existe anotación local para " + entry.date + "; no se sobrescribirá.");
+          return;
+        }
+        if (existingDates.has(entry.date) || seenDates.has(entry.date)) {
+          issues.push("Calendario " + row + ": " + entry.date + " también figura como sorteo; revisa la clasificación.");
+          return;
+        }
+        seenCalendarDates.add(entry.date);
+        calendarRecords.push(entry);
+      } catch (error) {
+        issues.push("Calendario " + row + ": " + error.message);
+      }
+    });
+  }
+  if (payload.draws.length === 0 && calendarRecords.length === 0) issues.push("El archivo no contiene sorteos ni anotaciones de calendario.");
+  return { valid: issues.length === 0, records, calendarRecords, issues, count: records.length, calendarCount: calendarRecords.length };
 }

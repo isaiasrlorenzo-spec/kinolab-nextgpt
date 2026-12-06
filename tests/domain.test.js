@@ -162,3 +162,14 @@ test("provisional calendar package can be previewed by the historical importer",
   assert.equal(preview.calendarCount, 8);
   assert.ok(preview.calendarRecords.every((entry) => entry.provisional === true));
 });
+
+
+test("staged Dec 2025–Jan 2026 history contains 58 valid draws for review", () => {
+  const payload = JSON.parse(readFileSync(new URL("../data/historico-staging-2025-12_2026-01.json", import.meta.url), "utf8"));
+  const preview = previewHistoricalImport(payload);
+  assert.equal(preview.valid, true, preview.issues.join(" "));
+  assert.equal(preview.count, 58);
+  assert.equal(preview.records.filter((draw) => draw.date.startsWith("2025-12")).length, 28);
+  assert.equal(preview.records.filter((draw) => draw.date.startsWith("2026-01")).length, 30);
+  assert.ok(preview.records.every((draw) => draw.source.includes("RDLotto")));
+});

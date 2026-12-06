@@ -1,7 +1,9 @@
 import { loadState, saveState, parseNumbers, validateDraw } from "./domain.js";
 import { previewHistoricalImport } from "./import.js";
+import { CALENDAR_STATUSES, validateCalendarEntry } from "./calendar.js";
 
 let state = loadState();
+state = { ...state, calendar: Array.isArray(state.calendar) ? state.calendar : [] };
 const $ = selector => document.querySelector(selector);
 const dateInput = $("#drawDate");
 const today = new Date();
@@ -19,6 +21,17 @@ function render() {
   const recent = draws.slice(0, 4);
   $("#recentDraws").innerHTML = recent.length ? recent.map(draw => drawCard(draw)).join("") : "Todavía no hay sorteos registrados. Puedes comenzar con un registro de prueba.";
   $("#drawHistory").innerHTML = draws.length ? draws.map(draw => drawCard(draw)).join("") : '<div class="empty-state">El historial aparecerá aquí después del primer registro.</div>';
+  const calendarEntries = [...state.calendar].sort((x, y) => y.date.localeCompare(x.date));
+  const labels = {
+    suspension_confirmed: "Suspensión confirmada",
+    no_draw_assumed: "Sin sorteo asumido · provisional",
+    result_pending: "Resultado pendiente",
+    investigation_pending: "Pendiente de investigación",
+    discrepancy: "Discrepancia entre fuentes"
+  };
+  $("#calendarHistory").innerHTML = calendarEntries.length ? calendarEntries.map(entry =>
+    `<article class="history-item"><header><span>${new Date(entry.date + "T12:00:00").toLocaleDateString("es-DO")}</span><span>${labels[entry.status] || entry.status}</span></header><p>${escapeHtml(entry.note || "Sin nota")}${entry.source ? "<br>Fuente: " + escapeHtml(entry.source) : ""}</p></article>`
+  ).join("") : '<div class="empty-state">Todavía no hay fechas clasificadas.</div>';
 }
 
 function drawCard(draw) {
@@ -51,6 +64,41 @@ $("#drawForm").addEventListener("submit", event => {
   } catch (error) {
     message.className = "form-message error";
     message.textContent = error.message || "No se pudo guardar el sorteo.";
+  }
+});
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+$("#calendarForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const message = $("#calendarMessage");
+  try {
+    const entry = validateCalendarEntry({
+      date: $("#calendarDate").value,
+      status: $("#calendarStatus").value,
+      note: $("#calendarNote").value,
+      source: $("#calendarSource").value
+    });
+    const existing = state.calendar.find(item => item.date === entry.date);
+    if (existing) {
+      throw new Error("Esa fecha ya está clasificada. No se sobrescribirá automáticamente.");
+    }
+    state = { ...state, calendar: [...state.calendar, entry] };
+    saveState(state);
+    message.className = "form-message success";
+    message.textContent = entry.provisional
+      ? "Fecha guardada como ausencia asumida provisional. No equivale a una suspensión confirmada."
+      : "Estado de fecha guardado.";
+    $("#calendarNote").value = "";
+    $("#calendarSource").value = "";
+    render();
+  } catch (error) {
+    message.className = "form-message error";
+    message.textContent = error.message || "No se pudo guardar la fecha.";
   }
 });
 
@@ -113,7 +161,7 @@ $("#confirmImport").addEventListener("click", () => {
 });
 
 $("#exportJson").addEventListener("click", () => {
-  const payload = JSON.stringify({ app: "KinoLab Next", schemaVersion: 1, exportedAt: new Date().toISOString(), draws: state.draws }, null, 2);
+  const payload = JSON.stringify({ app: "KinoLab Next", schemaVersion: 1, exportedAt: new Date().toISOString(), draws: state.draws, calendar: state.calendar }, null, 2);
   const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
   const link = document.createElement("a");
   link.href = url;

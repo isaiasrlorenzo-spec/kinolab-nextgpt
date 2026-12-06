@@ -60,11 +60,25 @@ export function previewHistoricalImport(payload, existingDraws = [], existingCal
     }
 
     seenDates.add(date);
+    const verification = item.verification && typeof item.verification === "object"
+      ? {
+          status: String(item.verification.status ?? "unknown").slice(0, 60),
+          primarySource: String(item.verification.primarySource ?? "").slice(0, 100),
+          secondarySource: item.verification.secondarySource && typeof item.verification.secondarySource === "object"
+            ? {
+                name: String(item.verification.secondarySource.name ?? "").slice(0, 100),
+                url: String(item.verification.secondarySource.url ?? "").slice(0, 500)
+              }
+            : null
+        }
+      : null;
+
     records.push({
       date,
       universe,
       numbers: [...numbers].sort((a, b) => a - b),
       source: String(item.source ?? "Importación histórica").slice(0, 160),
+      ...(verification ? { verification } : {}),
       imported: true
     });
   });

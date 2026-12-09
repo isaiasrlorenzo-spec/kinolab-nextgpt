@@ -23,7 +23,10 @@
     "datesFullyVerified": 0,
     "datesInspected": 2,
     "discrepanciesConfirmed": 0,
-    "unresolvedCases": 2
+    "unresolvedCases": 4,
+    "userSuppliedResults": 2,
+    "datasetComparisons": 1,
+    "exactDatasetMatches": 1
   },
   "records": [
     {
@@ -169,10 +172,77 @@
       "secondaryEvidence": [],
       "status": "ambiguous_official_duplicate_candidate",
       "note": "The official 7 December page exposes the same 20 numbers as the dataset's 6 December record and the 6 December secondary records. This may be a duplicate/date-label issue; no date correction or no-draw conclusion is made. Conectate confirmation is pending."
+    },
+    {
+      "date": "2026-12-06",
+      "numbers": [
+        4,
+        6,
+        10,
+        19,
+        24,
+        25,
+        29,
+        37,
+        39,
+        44,
+        45,
+        49,
+        52,
+        56,
+        61,
+        67,
+        74,
+        76,
+        83,
+        84
+      ],
+      "suppliedByUser": true,
+      "assertedSource": "Resultado oficial de LEIDSA comunicado por el usuario",
+      "officialPageUrl": null,
+      "periodIncluded": true,
+      "comparisonWithDataset": "exact_match_all_20_numbers",
+      "status": "user_provided_pending_independent_page_capture",
+      "note": "Los 20 números comunicados por el usuario coinciden exactamente con el registro del histórico anual. Se conserva pendiente la captura/validación directa de la página oficial y el contraste con Conéctate."
+    },
+    {
+      "date": "2026-12-07",
+      "numbers": [
+        4,
+        12,
+        22,
+        23,
+        28,
+        29,
+        30,
+        37,
+        38,
+        39,
+        45,
+        50,
+        51,
+        57,
+        58,
+        61,
+        69,
+        70,
+        76,
+        81
+      ],
+      "suppliedByUser": true,
+      "assertedSource": "Resultado oficial de LEIDSA comunicado por el usuario",
+      "officialPageUrl": "https://www.leidsa.com/results/Leidsa/KinoTV/3_6416",
+      "periodIncluded": false,
+      "comparisonWithDataset": "outside_audit_period",
+      "status": "user_provided_pending_independent_page_capture",
+      "note": "Resultado comunicado por el usuario y asociado al enlace oficial 3_6416. Fecha posterior al cierre del período auditado; se conserva como referencia complementaria, sin sumarlo a los 358 sorteos."
     }
   ],
   "references": {
     "conectateHistory": "https://www.conectate.com.do/loterias/leidsa/super-kino-tv/",
     "officialResultsIndex": "https://www.leidsa.com/results/Leidsa/KinoTV/"
-  }
+  },
+  "notes": [
+    "Los resultados comunicados por el usuario se registran con procedencia explícita; no se presentan como verificación independiente hasta capturar y contrastar la fuente oficial y Conéctate."
+  ]
 }

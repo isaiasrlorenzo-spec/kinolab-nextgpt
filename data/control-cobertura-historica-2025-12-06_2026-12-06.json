@@ -18,8 +18,8 @@
     "2026-08-21"
   ],
   "expectedDraws": 358,
-  "collectedDraws": 173,
-  "remainingExpectedDraws": 185,
+  "collectedDraws": 201,
+  "remainingExpectedDraws": 157,
   "status": "incomplete",
   "monthTargets": [
     {
@@ -42,7 +42,8 @@
     },
     {
       "period": "2026-04",
-      "expectedDraws": 28
+      "expectedDraws": 28,
+      "collectedDraws": 28
     },
     {
       "period": "2026-05",

@@ -40,6 +40,10 @@
           <article class="metric-card"><span>Universo activo</span><strong id="activeUniverse">84</strong><small>Configurable por fecha</small></article>
           <article class="metric-card"><span>Integridad local</span><strong class="metric-text" id="integrityState">Pendiente</strong><small>Validación del registro</small></article>
         </div>
+        <section class="panel prediction-teaser">
+          <div class="prediction-teaser-copy"><p class="eyebrow">SIGUIENTE PASO</p><h3>Centro de predicciones</h3><p>Genera tres jugadas experimentales de 10 números a partir de los sorteos que hayas incorporado.</p></div>
+          <a class="button primary" href="#laboratorio">Abrir laboratorio</a>
+        </section>
         <div class="content-grid">
           <section class="panel">
             <div class="panel-heading"><div><p class="eyebrow">ACTIVIDAD</p><h3>Sorteos recientes</h3></div><a href="#sorteos">Ver historial →</a></div>
@@ -116,7 +120,19 @@
 
       <section id="laboratorio" class="view section-spaced">
         <div class="section-heading"><div><p class="eyebrow">ARQUITECTURA B</p><h2>Laboratorio de modelos</h2><p>Los módulos se implementarán y evaluarán de forma independiente.</p></div></div>
-        <div class="panel"><div class="notice neutral">En esta primera entrega los modelos son únicamente la estructura de navegación. No se generan predicciones ficticias ni se afirma que exista una ventaja estadística.</div></div>
+        <div class="notice neutral">Las jugadas son experimentales y se calculan a partir de frecuencias y recencia del histórico disponible. No representan probabilidades reales ni garantizan premios.</div>
+        <div class="prediction-toolbar panel">
+          <div><span class="field-hint">Sorteos disponibles para el cálculo</span><strong id="predictionDrawCount">0</strong></div>
+          <div><span class="field-hint">Universo detectado</span><strong id="predictionUniverse">—</strong></div>
+          <button class="button primary" id="generatePredictions" type="button">Generar 3 jugadas</button>
+        </div>
+        <div id="predictionMessage" class="form-message" role="status" aria-live="polite">Importa o registra al menos 12 sorteos para habilitar el primer experimento.</div>
+        <div id="predictionResults" class="prediction-grid">
+          <article class="prediction-card prediction-empty"><span class="prediction-index">01</span><h3>Frecuencia reciente</h3><p>Se mostrará al generar el experimento.</p></article>
+          <article class="prediction-card prediction-empty"><span class="prediction-index">02</span><h3>Frecuencia + recencia</h3><p>Se mostrará al generar el experimento.</p></article>
+          <article class="prediction-card prediction-empty"><span class="prediction-index">03</span><h3>Selección diversificada</h3><p>Se mostrará al generar el experimento.</p></article>
+        </div>
+        <div class="panel model-explanation"><h3>Cómo se construyen</h3><p>Las tres variantes ponderan de manera diferente la frecuencia en ventanas históricas y el tiempo desde la última aparición. Cada jugada contiene 10 números únicos. La generación no altera el histórico ni aprende automáticamente todavía.</p></div>
       </section>
 
       <section id="estadisticas" class="view section-spaced">

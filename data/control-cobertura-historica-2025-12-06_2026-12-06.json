@@ -18,8 +18,8 @@
     "2026-08-21"
   ],
   "expectedDraws": 358,
-  "collectedDraws": 201,
-  "remainingExpectedDraws": 157,
+  "collectedDraws": 291,
+  "remainingExpectedDraws": 67,
   "status": "incomplete",
   "monthTargets": [
     {
@@ -57,15 +57,18 @@
     },
     {
       "period": "2026-07",
-      "expectedDraws": 31
+      "expectedDraws": 31,
+      "collectedDraws": 31
     },
     {
       "period": "2026-08",
-      "expectedDraws": 29
+      "expectedDraws": 29,
+      "collectedDraws": 29
     },
     {
       "period": "2026-09",
-      "expectedDraws": 30
+      "expectedDraws": 30,
+      "collectedDraws": 30
     },
     {
       "period": "2026-10",
@@ -80,5 +83,19 @@
       "expectedDraws": 6
     }
   ],
-  "note": "Objetivo de cobertura basado en 366 días y ocho fechas clasificadas provisionalmente como no_draw_assumed. No completar fechas con números inventados."
+  "note": "Objetivo de cobertura basado en 366 días y ocho fechas clasificadas provisionalmente como no_draw_assumed. No completar fechas con números inventados.",
+  "universeSchedule": [
+    {
+      "from": "2025-12-06",
+      "to": "2026-09-14",
+      "universe": 80,
+      "source": "RDLotto; resultados publicados hasta 14/09/2026 sin números superiores a 80"
+    },
+    {
+      "from": "2026-09-15",
+      "to": "2026-12-06",
+      "universe": 84,
+      "source": "RDLotto; primer resultado con número 84 el 15/09/2026"
+    }
+  ]
 }

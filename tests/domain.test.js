@@ -188,7 +188,7 @@ test("consolidated history preserves per-draw secondary verification metadata", 
 });
 
 
-test("annual historical coverage control targets 358 draws and tracks the 53 collected records", () => {
+test("annual historical coverage control targets 358 draws and tracks all collected records", () => {
   const control = JSON.parse(readFileSync(new URL("../data/control-cobertura-historica-2025-12-06_2026-12-06.json", import.meta.url), "utf8"));
   assert.equal(control.calendarDays, 366);
   assert.equal(control.assumedNoDrawDates.length, 8);
@@ -253,6 +253,12 @@ test("complete annual history contains exactly 358 draws and eight provisional n
   assert.equal(preview.calendarCount, 8);
   assert.equal(preview.records.filter((draw) => draw.verification?.status === "secondary_match").length, 4);
   assert.equal(preview.records.filter((draw) => draw.verification?.status === "primary_only_pending_secondary").length, 354);
+  assert.deepEqual(preview.verificationSummary, {
+    secondaryMatch: 4,
+    primaryOnlyPendingSecondary: 354,
+    discrepancies: 0,
+    unclassified: 0
+  });
   assert.ok(preview.records.every((draw) => draw.date >= "2025-12-06" && draw.date <= "2026-12-06"));
   assert.ok(preview.calendarRecords.every((entry) => entry.status === "no_draw_assumed" && entry.provisional));
   assert.equal(new Set(preview.records.map((draw) => draw.date)).size, 358);

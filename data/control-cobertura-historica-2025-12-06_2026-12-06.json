@@ -18,9 +18,9 @@
     "2026-08-21"
   ],
   "expectedDraws": 358,
-  "collectedDraws": 291,
-  "remainingExpectedDraws": 67,
-  "status": "incomplete",
+  "collectedDraws": 358,
+  "remainingExpectedDraws": 0,
+  "status": "complete_primary_source_pending_secondary_verification",
   "monthTargets": [
     {
       "period": "2025-12-06/2025-12-31",
@@ -72,15 +72,18 @@
     },
     {
       "period": "2026-10",
-      "expectedDraws": 31
+      "expectedDraws": 31,
+      "collectedDraws": 31
     },
     {
       "period": "2026-11",
-      "expectedDraws": 30
+      "expectedDraws": 30,
+      "collectedDraws": 30
     },
     {
       "period": "2026-12-01/2026-12-06",
-      "expectedDraws": 6
+      "expectedDraws": 6,
+      "collectedDraws": 6
     }
   ],
   "note": "Objetivo de cobertura basado en 366 días y ocho fechas clasificadas provisionalmente como no_draw_assumed. No completar fechas con números inventados.",

@@ -81,8 +81,9 @@
             <div id="drawHistory" class="history-list"><div class="empty-state">El historial aparecerá aquí después del primer registro.</div></div>
             <hr>
             <h3>Importar histórico</h3>
-            <p class="field-hint">Carga un archivo JSON para revisar los sorteos antes de incorporarlos. La vista previa no modifica tus datos.</p>
-            <label for="historyFile">Archivo de respaldo o histórico (.json)</label>
+            <p class="field-hint">Puedes cargar el histórico anual directamente desde la rama de trabajo o seleccionar un archivo JSON. Primero se revisan los datos; nada se incorpora sin tu confirmación.</p>
+            <button class="button primary full-width" id="loadAnnualHistory" type="button">Cargar histórico anual desde GitHub</button>
+            <label for="historyFile">O selecciona un archivo JSON</label>
             <input id="historyFile" type="file" accept="application/json,.json">
             <button class="button subtle full-width" id="previewImport" type="button">Revisar archivo</button>
             <div id="importPreview" class="form-message" role="status" aria-live="polite"></div>

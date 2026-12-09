@@ -198,12 +198,13 @@
         84
       ],
       "suppliedByUser": true,
-      "assertedSource": "Resultado oficial de LEIDSA comunicado por el usuario",
+      "assertedSource": "Página oficial de LEIDSA; procedencia confirmada expresamente por el usuario",
       "officialPageUrl": null,
       "periodIncluded": true,
       "comparisonWithDataset": "exact_match_all_20_numbers",
-      "status": "user_provided_pending_independent_page_capture",
-      "note": "Los 20 números comunicados por el usuario coinciden exactamente con el registro del histórico anual. Se conserva pendiente la captura/validación directa de la página oficial y el contraste con Conéctate."
+      "status": "user_reported_official_source_pending_independent_capture",
+      "note": "Los 20 números fueron proporcionados en orden por el usuario, quien confirma que proceden de la página oficial de LEIDSA. Coinciden exactamente con el registro del histórico anual. Pendiente captura independiente de la página oficial y contraste con Conéctate.",
+      "sourceAttestation": "El usuario confirma que los números fueron copiados de la fuente oficial de LEIDSA."
     },
     {
       "date": "2026-12-07",
@@ -230,12 +231,13 @@
         81
       ],
       "suppliedByUser": true,
-      "assertedSource": "Resultado oficial de LEIDSA comunicado por el usuario",
+      "assertedSource": "Página oficial de LEIDSA; procedencia confirmada expresamente por el usuario",
       "officialPageUrl": "https://www.leidsa.com/results/Leidsa/KinoTV/3_6416",
       "periodIncluded": false,
       "comparisonWithDataset": "outside_audit_period",
-      "status": "user_provided_pending_independent_page_capture",
-      "note": "Resultado comunicado por el usuario y asociado al enlace oficial 3_6416. Fecha posterior al cierre del período auditado; se conserva como referencia complementaria, sin sumarlo a los 358 sorteos."
+      "status": "user_reported_official_source_pending_independent_capture",
+      "note": "Los 20 números fueron proporcionados en orden por el usuario, quien confirma que proceden de la página oficial de LEIDSA. Fecha posterior al cierre del período auditado; se conserva como referencia complementaria y no se suma a los 358 sorteos. Pendiente captura independiente de la página oficial y contraste con Conéctate.",
+      "sourceAttestation": "El usuario confirma que los números fueron copiados de la fuente oficial de LEIDSA."
     }
   ],
   "references": {

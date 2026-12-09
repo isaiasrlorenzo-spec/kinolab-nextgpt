@@ -193,8 +193,9 @@ test("annual historical coverage control targets 358 draws and tracks the 53 col
   assert.equal(control.calendarDays, 366);
   assert.equal(control.assumedNoDrawDates.length, 8);
   assert.equal(control.expectedDraws, 358);
-  assert.equal(control.collectedDraws, 291);
-  assert.equal(control.remainingExpectedDraws, 67);
+  assert.equal(control.collectedDraws, 358);
+  assert.equal(control.remainingExpectedDraws, 0);
+  assert.equal(control.status, "complete_primary_source_pending_secondary_verification");
   assert.equal(control.monthTargets.reduce((sum, month) => sum + month.expectedDraws, 0), 358);
 });
 
@@ -236,4 +237,18 @@ test("July–September 2026 staging package contains 90 valid draws and applies 
   assert.equal(preview.records.filter((draw) => draw.universe === 80).length, 74);
   assert.equal(preview.records.filter((draw) => draw.universe === 84).length, 16);
   assert.ok(preview.records.every((draw) => draw.source.includes("RDLotto")));
+});
+
+
+test("complete annual history contains exactly 358 draws and eight provisional no-draw calendar entries", () => {
+  const payload = JSON.parse(readFileSync(new URL("../data/historico-super-kino-tv-2025-12-06_2026-12-06.json", import.meta.url), "utf8"));
+  const preview = previewHistoricalImport(payload);
+  assert.equal(preview.valid, true, preview.issues.join(" "));
+  assert.equal(preview.count, 358);
+  assert.equal(preview.calendarCount, 8);
+  assert.equal(preview.records.filter((draw) => draw.verification?.status === "secondary_match").length, 4);
+  assert.equal(preview.records.filter((draw) => draw.verification?.status === "primary_only_pending_secondary").length, 354);
+  assert.ok(preview.records.every((draw) => draw.date >= "2025-12-06" && draw.date <= "2026-12-06"));
+  assert.ok(preview.calendarRecords.every((entry) => entry.status === "no_draw_assumed" && entry.provisional));
+  assert.equal(new Set(preview.records.map((draw) => draw.date)).size, 358);
 });

@@ -1,0 +1,79 @@
+{
+  "app": "KinoLab Next",
+  "schemaVersion": 1,
+  "kind": "historical-coverage-control",
+  "period": {
+    "from": "2025-12-06",
+    "to": "2026-12-06"
+  },
+  "calendarDays": 366,
+  "assumedNoDrawDates": [
+    "2025-12-24",
+    "2025-12-25",
+    "2025-12-31",
+    "2026-01-01",
+    "2026-04-02",
+    "2026-04-03",
+    "2026-08-20",
+    "2026-08-21"
+  ],
+  "expectedDraws": 358,
+  "collectedDraws": 53,
+  "remainingExpectedDraws": 305,
+  "status": "incomplete",
+  "monthTargets": [
+    {
+      "period": "2025-12-06/2025-12-31",
+      "expectedDraws": 23
+    },
+    {
+      "period": "2026-01",
+      "expectedDraws": 30
+    },
+    {
+      "period": "2026-02",
+      "expectedDraws": 28
+    },
+    {
+      "period": "2026-03",
+      "expectedDraws": 31
+    },
+    {
+      "period": "2026-04",
+      "expectedDraws": 28
+    },
+    {
+      "period": "2026-05",
+      "expectedDraws": 31
+    },
+    {
+      "period": "2026-06",
+      "expectedDraws": 30
+    },
+    {
+      "period": "2026-07",
+      "expectedDraws": 31
+    },
+    {
+      "period": "2026-08",
+      "expectedDraws": 29
+    },
+    {
+      "period": "2026-09",
+      "expectedDraws": 30
+    },
+    {
+      "period": "2026-10",
+      "expectedDraws": 31
+    },
+    {
+      "period": "2026-11",
+      "expectedDraws": 30
+    },
+    {
+      "period": "2026-12-01/2026-12-06",
+      "expectedDraws": 6
+    }
+  ],
+  "note": "Objetivo de cobertura basado en 366 días y ocho fechas clasificadas provisionalmente como no_draw_assumed. No completar fechas con números inventados."
+}

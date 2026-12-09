@@ -24,11 +24,13 @@
   "monthTargets": [
     {
       "period": "2025-12-06/2025-12-31",
-      "expectedDraws": 23
+      "expectedDraws": 23,
+      "collectedDraws": 23
     },
     {
       "period": "2026-01",
-      "expectedDraws": 30
+      "expectedDraws": 30,
+      "collectedDraws": 30
     },
     {
       "period": "2026-02",
@@ -100,5 +102,9 @@
       "universe": 84,
       "source": "RDLotto; primer resultado con número 84 el 15/09/2026"
     }
-  ]
+  ],
+  "calendarEntries": 8,
+  "secondaryMatches": 4,
+  "pendingSecondary": 354,
+  "coverageComplete": true
 }

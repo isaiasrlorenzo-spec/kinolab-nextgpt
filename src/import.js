@@ -110,5 +110,22 @@ export function previewHistoricalImport(payload, existingDraws = [], existingCal
     });
   }
   if (payload.draws.length === 0 && calendarRecords.length === 0) issues.push("El archivo no contiene sorteos ni anotaciones de calendario.");
-  return { valid: issues.length === 0, records, calendarRecords, issues, count: records.length, calendarCount: calendarRecords.length };
+  const verificationSummary = {
+    secondaryMatch: records.filter(item => item.verification?.status === "secondary_match").length,
+    primaryOnlyPendingSecondary: records.filter(item => item.verification?.status === "primary_only_pending_secondary").length,
+    discrepancies: records.filter(item => item.verification?.status === "discrepancy").length,
+    unclassified: records.filter(item => !item.verification || !item.verification.status || ![
+      "secondary_match", "primary_only_pending_secondary", "discrepancy"
+    ].includes(item.verification.status)).length
+  };
+
+  return {
+    valid: issues.length === 0,
+    records,
+    calendarRecords,
+    issues,
+    count: records.length,
+    calendarCount: calendarRecords.length,
+    verificationSummary
+  };
 }

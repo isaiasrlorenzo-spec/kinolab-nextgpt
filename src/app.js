@@ -36,7 +36,23 @@ function render() {
 
 function drawCard(draw) {
   const balls = draw.numbers.map(n => `<span class="ball">${String(n).padStart(2, "0")}</span>`).join("");
-  return `<article class="history-item"><header><span>${new Date(draw.date + "T12:00:00").toLocaleDateString("es-DO")} · Universo ${draw.universe}</span><span>Validado</span></header><p>${balls}</p></article>`;
+  const status = draw.verification?.status;
+  const verificationLabels = {
+    secondary_match: "Dos fuentes coincidentes",
+    primary_only_pending_secondary: "Pendiente de segunda fuente",
+    discrepancy: "Discrepancia entre fuentes"
+  };
+  const verificationClass = status === "secondary_match" ? "verification-good"
+    : status === "primary_only_pending_secondary" ? "verification-pending"
+    : status === "discrepancy" ? "verification-alert" : "verification-neutral";
+  const verificationLabel = verificationLabels[status] || "Verificación no clasificada";
+  const source = draw.verification?.primarySource || draw.source || "Fuente no especificada";
+  const secondary = draw.verification?.secondarySource?.name;
+  return `<article class="history-item">
+    <header><span>${new Date(draw.date + "T12:00:00").toLocaleDateString("es-DO")} · Universo ${draw.universe}</span><span class="verification-tag ${verificationClass}">${verificationLabel}</span></header>
+    <p>${balls}</p>
+    <div class="record-meta">Fuente primaria: ${escapeHtml(source)}${secondary ? " · Contraste: " + escapeHtml(secondary) : ""}</div>
+  </article>`;
 }
 
 $("#drawForm").addEventListener("submit", event => {
@@ -130,8 +146,17 @@ $("#previewImport").addEventListener("click", async () => {
 
     const dates = preview.records.map(item => item.date).sort();
     pendingImport = { draws: preview.records, calendar: preview.calendarRecords };
+    const verification = preview.verificationSummary;
     output.className = "form-message success";
-    output.textContent = "Vista previa correcta: " + preview.count + " sorteos y " + preview.calendarCount + " anotaciones de calendario" + (dates.length ? ", sorteos desde " + dates[0] + " hasta " + dates[dates.length - 1] : "") + ". No se ha guardado nada todavía.";
+    output.innerHTML = `<strong>Vista previa correcta.</strong>
+      <div class="import-summary">
+        <div><b>${preview.count}</b><span>sorteos</span></div>
+        <div><b>${preview.calendarCount}</b><span>fechas de calendario</span></div>
+        <div><b>${verification.secondaryMatch}</b><span>dos fuentes coincidentes</span></div>
+        <div><b>${verification.primaryOnlyPendingSecondary}</b><span>pendientes de segunda fuente</span></div>
+      </div>
+      <p>${dates.length ? "Período: " + dates[0] + " a " + dates[dates.length - 1] + ". " : ""}No se ha guardado nada todavía. Los resultados pendientes conservarán esa etiqueta.</p>`;
+    confirmButton.textContent = "Confirmar e incorporar " + preview.count + " sorteos y " + preview.calendarCount + " fechas";
     confirmButton.disabled = false;
     confirmButton.hidden = false;
   } catch {
@@ -154,7 +179,9 @@ $("#confirmImport").addEventListener("click", () => {
   saveState(state);
   pendingImport = null;
   $("#importPreview").className = "form-message success";
-  $("#importPreview").textContent = "Importación completada: " + imported.length + " sorteos y " + importedCalendar.length + " anotaciones del calendario incorporados. Exporta un respaldo como medida de seguridad.";
+  const matched = imported.filter(item => item.verification?.status === "secondary_match").length;
+  const pending = imported.filter(item => item.verification?.status === "primary_only_pending_secondary").length;
+  $("#importPreview").textContent = "Importación completada: " + imported.length + " sorteos y " + importedCalendar.length + " anotaciones. Se conservaron " + matched + " resultados contrastados y " + pending + " pendientes de segunda fuente. Exporta un respaldo como medida de seguridad.";
   $("#confirmImport").disabled = true;
   $("#confirmImport").hidden = true;
   $("#historyFile").value = "";

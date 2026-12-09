@@ -6,7 +6,19 @@ La aplicación puede cargar el archivo consolidado desde la rama `spec/kinolab-n
 
 `data/historico-super-kino-tv-2025-12-06_2026-12-06.json`
 
-La operación conserva dos pasos: **vista previa** y **confirmación explícita**. Descargar o revisar el archivo no modifica el almacenamiento local.
+## Política de fuentes
+
+- **Fuente primaria:** RDLotto.
+- **Segunda fuente de contraste:** [Conéctate.com.do — Super Kino TV](https://www.conectate.com.do/loterias/leidsa/super-kino-tv/).
+- **Evidencia secundaria ya incorporada:** Diario Libre e-paper, cuando existe una coincidencia documental previa.
+
+Conéctate.com.do explica que sus resultados anteriores se consultan mediante un calendario sobre el bloque de resultados. También advierte que es un portal informativo y que no representa oficialmente a LEIDSA. Por tanto, se utilizará como fuente independiente de contraste, no como confirmación oficial de la lotería.
+
+La comparación debe hacerse por fecha y por el conjunto completo de los 20 números:
+- Coincidencia exacta de los 20 números: `secondary_match`.
+- Diferencia en uno o más números: `discrepancy`, conservando evidencia de ambas fuentes.
+- Resultado no localizado o inaccesible: `primary_only_pending_secondary`.
+- Nunca inferir una coincidencia por el mero hecho de que la fecha aparezca en el calendario.
 
 ## Qué muestra la vista previa
 
@@ -17,7 +29,7 @@ La operación conserva dos pasos: **vista previa** y **confirmación explícita*
 
 ## Etiquetas que conserva el historial
 
-- `secondary_match`: dos fuentes consultadas coinciden.
+- `secondary_match`: dos fuentes consultadas coinciden exactamente en los 20 números.
 - `primary_only_pending_secondary`: existe una fuente primaria independiente, pero falta contraste secundario.
 - `discrepancy`: se detectó una diferencia entre fuentes.
 - Sin etiqueta reconocida: el registro se presenta como no clasificado; no se le asigna verificación automáticamente.
@@ -34,10 +46,13 @@ Las tarjetas del historial muestran la etiqueta de verificación, la fuente prim
 
 Si el navegador ya contiene uno o más sorteos con fechas del archivo, la vista previa advierte duplicados y bloquea la importación completa para evitar sobrescrituras accidentales. Primero debe exportarse el estado local y resolverse el solapamiento.
 
-## Límites actuales
+## Estado y límites de la verificación
 
+La designación de Conéctate.com.do como segunda fuente no significa que los 354 registros pendientes ya hayan sido contrastados. Cada fecha debe revisarse individualmente y solo se actualizará su etiqueta después de comparar los 20 números.
+
+- La cobertura de fechas y la validación estructural no equivalen a verificación independiente completa.
+- Las fechas `no_draw_assumed` siguen siendo provisionales.
 - El almacenamiento continúa siendo local a cada navegador/dispositivo.
 - La importación no inicia entrenamiento ni evaluación de modelos.
-- Los 354 resultados pendientes no se consideran verificados por dos fuentes.
-- La importación no convierte la fuente independiente en una fuente oficial de LEIDSA.
+- La fuente secundaria no sustituye una confirmación oficial de LEIDSA.
 - La automatización diaria de consulta y registro aún no forma parte de esta entrega.

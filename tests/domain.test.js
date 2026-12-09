@@ -164,14 +164,15 @@ test("provisional calendar package can be previewed by the historical importer",
 });
 
 
-test("staged Dec 2025–Jan 2026 history contains 58 valid draws for review", () => {
+test("staged Dec 2025–Jan 2026 history contains 53 in-period draws for review", () => {
   const payload = JSON.parse(readFileSync(new URL("../data/historico-staging-2025-12_2026-01.json", import.meta.url), "utf8"));
   const preview = previewHistoricalImport(payload);
   assert.equal(preview.valid, true, preview.issues.join(" "));
-  assert.equal(preview.count, 58);
-  assert.equal(preview.records.filter((draw) => draw.date.startsWith("2025-12")).length, 28);
+  assert.equal(preview.count, 53);
+  assert.equal(preview.records.filter((draw) => draw.date.startsWith("2025-12")).length, 23);
   assert.equal(preview.records.filter((draw) => draw.date.startsWith("2026-01")).length, 30);
   assert.ok(preview.records.every((draw) => draw.source.includes("RDLotto")));
+  assert.ok(preview.records.every((draw) => draw.date >= "2025-12-06" && draw.date <= "2026-01-31"));
 });
 
 
@@ -179,8 +180,20 @@ test("consolidated history preserves per-draw secondary verification metadata", 
   const payload = JSON.parse(readFileSync(new URL("../data/historico-super-kino-tv-2025-12_2026-01.json", import.meta.url), "utf8"));
   const preview = previewHistoricalImport(payload);
   assert.equal(preview.valid, true, preview.issues.join(" "));
-  assert.equal(preview.count, 58);
-  assert.equal(preview.records.filter((draw) => draw.verification?.status === "secondary_match").length, 8);
-  assert.equal(preview.records.filter((draw) => draw.verification?.status === "primary_only_pending_secondary").length, 50);
-  assert.ok(preview.records.find((draw) => draw.date === "2025-12-01").verification.secondarySource.url.includes("diariolibre.com"));
+  assert.equal(preview.count, 53);
+  assert.equal(preview.records.filter((draw) => draw.verification?.status === "secondary_match").length, 4);
+  assert.equal(preview.records.filter((draw) => draw.verification?.status === "primary_only_pending_secondary").length, 49);
+  assert.ok(preview.records.find((draw) => draw.date === "2025-12-08").verification.secondarySource.url.includes("diariolibre.com"));
+  assert.ok(preview.records.every((draw) => draw.date >= "2025-12-06" && draw.date <= "2026-01-31"));
+});
+
+
+test("annual historical coverage control targets 358 draws and tracks the 53 collected records", () => {
+  const control = JSON.parse(readFileSync(new URL("../data/control-cobertura-historica-2025-12-06_2026-12-06.json", import.meta.url), "utf8"));
+  assert.equal(control.calendarDays, 366);
+  assert.equal(control.assumedNoDrawDates.length, 8);
+  assert.equal(control.expectedDraws, 358);
+  assert.equal(control.collectedDraws, 53);
+  assert.equal(control.remainingExpectedDraws, 305);
+  assert.equal(control.monthTargets.reduce((sum, month) => sum + month.expectedDraws, 0), 358);
 });

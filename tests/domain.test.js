@@ -193,8 +193,8 @@ test("annual historical coverage control targets 358 draws and tracks the 53 col
   assert.equal(control.calendarDays, 366);
   assert.equal(control.assumedNoDrawDates.length, 8);
   assert.equal(control.expectedDraws, 358);
-  assert.equal(control.collectedDraws, 201);
-  assert.equal(control.remainingExpectedDraws, 157);
+  assert.equal(control.collectedDraws, 291);
+  assert.equal(control.remainingExpectedDraws, 67);
   assert.equal(control.monthTargets.reduce((sum, month) => sum + month.expectedDraws, 0), 358);
 });
 
@@ -225,4 +225,15 @@ test("May–June 2026 staging package contains 61 valid RDLotto draws", () => {
   assert.equal(preview.records.filter((draw) => draw.date.startsWith("2026-05")).length, 31);
   assert.equal(preview.records.filter((draw) => draw.date.startsWith("2026-06")).length, 30);
   assert.ok(preview.records.every((draw) => draw.universe === 80 && draw.source.includes("RDLotto")));
+});
+
+
+test("July–September 2026 staging package contains 90 valid draws and applies the 80/84 universe boundary", () => {
+  const payload = JSON.parse(readFileSync(new URL("../data/historico-staging-2026-07_2026-09.json", import.meta.url), "utf8"));
+  const preview = previewHistoricalImport(payload);
+  assert.equal(preview.valid, true, preview.issues.join(" "));
+  assert.equal(preview.count, 90);
+  assert.equal(preview.records.filter((draw) => draw.universe === 80).length, 74);
+  assert.equal(preview.records.filter((draw) => draw.universe === 84).length, 16);
+  assert.ok(preview.records.every((draw) => draw.source.includes("RDLotto")));
 });

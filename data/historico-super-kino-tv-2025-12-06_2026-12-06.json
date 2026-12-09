@@ -22,13 +22,13 @@
       "universe": 84
     }
   ],
-  "sourcePolicy": "RDLotto como fuente primaria independiente; Conectate.com.do (https://www.conectate.com.do/loterias/leidsa/super-kino-tv/) como segunda fuente de contraste por fecha. Diario Libre e-paper se conserva como evidencia secundaria histórica cuando ya existe. Solo marcar secondary_match tras comparar exactamente los 20 números de ambas fuentes; ausencia de resultado no equivale a coincidencia. Conectate.com.do es un portal informativo, no una fuente oficial de LEIDSA.",
+  "sourcePolicy": "LEIDSA (leidsa.com) como fuente oficial y primaria de verificación; Conectate.com.do como segunda fuente independiente para contraste exacto por fecha y los 20 números. RDLotto se conserva como fuente auxiliar de recopilación histórica. Diario Libre e-paper se conserva como evidencia secundaria histórica cuando ya existe. No cambiar estados de verificación hasta comprobar individualmente los resultados en las fuentes.",
   "verificationSummary": {
     "secondaryMatch": 4,
     "primaryOnlyPendingSecondary": 354,
     "discrepancies": 0
   },
-  "description": "Histórico completo de resultados localizados para el período experimental, acompañado de ocho fechas no_draw_assumed. Conectate.com.do queda designada como segunda fuente de contraste, pero los registros no cambian de estado hasta verificar individualmente sus 20 números.",
+  "description": "Histórico de 358 resultados recopilados originalmente desde RDLotto y ocho fechas no_draw_assumed. LEIDSA queda establecida como fuente oficial primaria para la verificación retrospectiva; Conéctate.com.do como segunda fuente independiente. Los estados existentes no se elevan sin comparación individual documentada.",
   "draws": [
     {
       "date": "2025-12-06",

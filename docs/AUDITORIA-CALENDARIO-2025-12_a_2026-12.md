@@ -51,3 +51,10 @@ Los cinco registros del 1 al 5 de diciembre de 2025 se excluyen del experimento,
 4. La transición del universo de 80 a 84 bolos sigue siendo provisional. La hipótesis del 15 de septiembre de 2026 debe contrastarse con la primera aparición documentada de números superiores a 80.
 5. El objetivo de 358 sorteos no autoriza a rellenar fechas sin resultados. Cada sorteo debe contener exactamente 20 números únicos, fecha, universo aplicable, fuente y estado de verificación.
 6. El histórico no se importará al historial operativo ni se utilizará para entrenar/evaluar hasta completar la reconstrucción y sus controles.
+
+
+## Estado de la reconstrucción
+
+La captura primaria del período se completó con **358 sorteos de 358 esperados**, sin fechas faltantes ni adicionales respecto al calendario acordado. Se registran 20 números únicos por sorteo. Cuatro registros cuentan con contraste coincidente de Diario Libre e-paper; los otros 354 permanecen etiquetados como pendientes de segunda fuente. Las ocho fechas sin resultado siguen como `no_draw_assumed`, no como suspensiones confirmadas.
+
+El archivo consolidado está en `data/historico-super-kino-tv-2025-12-06_2026-12-06.json`. La reconstrucción está completa a nivel de cobertura y estructura, pero **no está completamente verificada por una segunda fuente**. No debe presentarse como verificación oficial de LEIDSA.

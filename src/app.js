@@ -1,6 +1,7 @@
 import { loadState, saveState, parseNumbers, validateDraw } from "./domain.js";
 import { previewHistoricalImport } from "./import.js";
 import { CALENDAR_STATUSES, validateCalendarEntry } from "./calendar.js";
+import { generateExperimentalPlays } from "./predictor.js";
 
 let state = loadState();
 state = { ...state, calendar: Array.isArray(state.calendar) ? state.calendar : [] };
@@ -18,6 +19,9 @@ function render() {
   $("#lastDrawState").textContent = draws[0] ? "20 números validados" : "Sin registros";
   $("#activeUniverse").textContent = draws[0]?.universe ?? "84";
   $("#integrityState").textContent = "Correcta";
+  $("#predictionDrawCount").textContent = String(draws.length);
+  $("#predictionUniverse").textContent = draws[0]?.universe ?? "—";
+  $("#generatePredictions").disabled = draws.length < 12;
   const recent = draws.slice(0, 4);
   $("#recentDraws").innerHTML = recent.length ? recent.map(draw => drawCard(draw)).join("") : "Todavía no hay sorteos registrados. Puedes comenzar con un registro de prueba.";
   $("#drawHistory").innerHTML = draws.length ? draws.map(draw => drawCard(draw)).join("") : '<div class="empty-state">El historial aparecerá aquí después del primer registro.</div>';
@@ -119,6 +123,27 @@ $("#calendarForm").addEventListener("submit", event => {
 });
 
 $("#goRegister").addEventListener("click", () => location.hash = "sorteos");
+
+$("#generatePredictions").addEventListener("click", () => {
+  const output = $("#predictionResults");
+  const message = $("#predictionMessage");
+  const draws = [...state.draws].sort((a, b) => a.date.localeCompare(b.date));
+  try {
+    const plays = generateExperimentalPlays(draws);
+    output.innerHTML = plays.map((play, index) => `
+      <article class="prediction-card">
+        <div class="prediction-card-head"><span class="prediction-index">0${index + 1}</span><span class="prediction-method">${escapeHtml(play.method)}</span></div>
+        <h3>${escapeHtml(play.title)}</h3>
+        <div class="prediction-balls">${play.numbers.map(n => `<span class="prediction-ball">${String(n).padStart(2,"0")}</span>`).join("")}</div>
+        <p>${escapeHtml(play.description)}</p>
+      </article>`).join("");
+    message.className = "form-message success";
+    message.textContent = "Experimento generado con " + draws.length + " sorteos. Guarda o exporta tus resultados por separado; esta generación no modifica el histórico.";
+  } catch (error) {
+    message.className = "form-message error";
+    message.textContent = error.message;
+  }
+});
 let pendingImport = null;
 
 function reviewImportPayload(payload) {

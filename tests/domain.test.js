@@ -196,6 +196,11 @@ test("annual historical coverage control targets 358 draws and tracks the 53 col
   assert.equal(control.collectedDraws, 358);
   assert.equal(control.remainingExpectedDraws, 0);
   assert.equal(control.status, "complete_primary_source_pending_secondary_verification");
+  assert.equal(control.coverageComplete, true);
+  assert.equal(control.calendarEntries, 8);
+  assert.equal(control.secondaryMatches, 4);
+  assert.equal(control.pendingSecondary, 354);
+  assert.equal(control.monthTargets.reduce((sum, month) => sum + month.collectedDraws, 0), 358);
   assert.equal(control.monthTargets.reduce((sum, month) => sum + month.expectedDraws, 0), 358);
 });
 
@@ -251,4 +256,13 @@ test("complete annual history contains exactly 358 draws and eight provisional n
   assert.ok(preview.records.every((draw) => draw.date >= "2025-12-06" && draw.date <= "2026-12-06"));
   assert.ok(preview.calendarRecords.every((entry) => entry.status === "no_draw_assumed" && entry.provisional));
   assert.equal(new Set(preview.records.map((draw) => draw.date)).size, 358);
+  assert.equal(preview.records.filter((draw) => draw.universe === 80).length, 275);
+  assert.equal(preview.records.filter((draw) => draw.universe === 84).length, 83);
+  const noDrawDates = new Set(preview.calendarRecords.map((entry) => entry.date));
+  const expectedDates = [];
+  for (let time = Date.parse("2025-12-06T00:00:00.000Z"); time <= Date.parse("2026-12-06T00:00:00.000Z"); time += 86400000) {
+    const date = new Date(time).toISOString().slice(0, 10);
+    if (!noDrawDates.has(date)) expectedDates.push(date);
+  }
+  assert.deepEqual(preview.records.map((draw) => draw.date).sort(), expectedDates.sort());
 });

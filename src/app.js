@@ -121,13 +121,44 @@ $("#calendarForm").addEventListener("submit", event => {
 $("#goRegister").addEventListener("click", () => location.hash = "sorteos");
 let pendingImport = null;
 
-$("#previewImport").addEventListener("click", async () => {
-  const file = $("#historyFile").files?.[0];
+function reviewImportPayload(payload) {
   const output = $("#importPreview");
   const confirmButton = $("#confirmImport");
   pendingImport = null;
   confirmButton.disabled = true;
   confirmButton.hidden = true;
+
+  const preview = previewHistoricalImport(payload, state.draws, state.calendar);
+  if (!preview.valid) {
+    output.className = "form-message error";
+    output.textContent = "No se puede importar todavía: " + preview.issues.slice(0, 5).join(" · ");
+    return false;
+  }
+
+  const dates = preview.records.map(item => item.date).sort();
+  pendingImport = { draws: preview.records, calendar: preview.calendarRecords };
+  const verification = preview.verificationSummary;
+  output.className = "form-message success";
+  output.innerHTML = `<strong>Vista previa correcta.</strong>
+    <div class="import-summary">
+      <div><b>${preview.count}</b><span>sorteos</span></div>
+      <div><b>${preview.calendarCount}</b><span>fechas de calendario</span></div>
+      <div><b>${verification.secondaryMatch}</b><span>dos fuentes coincidentes</span></div>
+      <div><b>${verification.primaryOnlyPendingSecondary}</b><span>pendientes de segunda fuente</span></div>
+    </div>
+    <p>${dates.length ? "Período: " + dates[0] + " a " + dates[dates.length - 1] + ". " : ""}No se ha guardado nada todavía. Los resultados pendientes conservarán esa etiqueta.</p>`;
+  confirmButton.textContent = "Confirmar e incorporar " + preview.count + " sorteos y " + preview.calendarCount + " fechas";
+  confirmButton.disabled = false;
+  confirmButton.hidden = false;
+  return true;
+}
+
+$("#previewImport").addEventListener("click", async () => {
+  const file = $("#historyFile").files?.[0];
+  const output = $("#importPreview");
+  pendingImport = null;
+  $("#confirmImport").disabled = true;
+  $("#confirmImport").hidden = true;
 
   if (!file) {
     output.className = "form-message error";
@@ -136,35 +167,44 @@ $("#previewImport").addEventListener("click", async () => {
   }
 
   try {
-    const payload = JSON.parse(await file.text());
-    const preview = previewHistoricalImport(payload, state.draws, state.calendar);
-    if (!preview.valid) {
-      output.className = "form-message error";
-      output.textContent = "No se puede importar todavía: " + preview.issues.slice(0, 5).join(" · ");
-      return;
-    }
-
-    const dates = preview.records.map(item => item.date).sort();
-    pendingImport = { draws: preview.records, calendar: preview.calendarRecords };
-    const verification = preview.verificationSummary;
-    output.className = "form-message success";
-    output.innerHTML = `<strong>Vista previa correcta.</strong>
-      <div class="import-summary">
-        <div><b>${preview.count}</b><span>sorteos</span></div>
-        <div><b>${preview.calendarCount}</b><span>fechas de calendario</span></div>
-        <div><b>${verification.secondaryMatch}</b><span>dos fuentes coincidentes</span></div>
-        <div><b>${verification.primaryOnlyPendingSecondary}</b><span>pendientes de segunda fuente</span></div>
-      </div>
-      <p>${dates.length ? "Período: " + dates[0] + " a " + dates[dates.length - 1] + ". " : ""}No se ha guardado nada todavía. Los resultados pendientes conservarán esa etiqueta.</p>`;
-    confirmButton.textContent = "Confirmar e incorporar " + preview.count + " sorteos y " + preview.calendarCount + " fechas";
-    confirmButton.disabled = false;
-    confirmButton.hidden = false;
+    reviewImportPayload(JSON.parse(await file.text()));
   } catch {
     output.className = "form-message error";
     output.textContent = "No se pudo leer el archivo. Comprueba que sea un JSON válido.";
   }
 });
 
+$("#loadAnnualHistory").addEventListener("click", async () => {
+  const output = $("#importPreview");
+  const button = $("#loadAnnualHistory");
+  pendingImport = null;
+  $("#confirmImport").disabled = true;
+  $("#confirmImport").hidden = true;
+  button.disabled = true;
+  button.textContent = "Cargando histórico…";
+  output.className = "form-message";
+  output.textContent = "Descargando el histórico anual guardado en GitHub.";
+
+  try {
+    const url = "https://raw.githubusercontent.com/isaiasrlorenzo-spec/kinolab-nextgpt/spec/kinolab-next-blueprint/data/historico-super-kino-tv-2025-12-06_2026-12-06.json";
+    const response = await fetch(url, { cache: "no-store" });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const payload = await response.json();
+    reviewImportPayload(payload);
+  } catch (error) {
+    output.className = "form-message error";
+    output.textContent = "No se pudo descargar el histórico desde GitHub. Puedes descargar el JSON desde el repositorio y seleccionarlo manualmente. Detalle: " + error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Cargar histórico anual desde GitHub";
+  }
+});
+
+$("#historyFile").addEventListener("change", () => {
+  pendingImport = null;
+  $("#confirmImport").disabled = true;
+  $("#confirmImport").hidden = true;
+});
 $("#confirmImport").addEventListener("click", () => {
   if (!pendingImport || (!pendingImport.draws.length && !pendingImport.calendar.length)) return;
   const now = new Date().toISOString();

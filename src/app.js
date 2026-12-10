@@ -268,3 +268,41 @@ document.querySelectorAll(".nav-link").forEach(link => link.addEventListener("cl
 }));
 
 render();
+
+async function bootstrapHistoricalData() {
+  // Solo inicializa instalaciones realmente vacías. Nunca reemplaza datos locales.
+  if (state.draws.length || state.calendar.length) return;
+  const message = $("#predictionMessage");
+  message.textContent = "Preparando el histórico inicial de KinoLab Next…";
+  try {
+    const response = await fetch("./data/historico-super-kino-tv-2025-12-06_2026-12-06.json", { cache: "no-store" });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const payload = await response.json();
+    const preview = previewHistoricalImport(payload, [], []);
+    if (!preview.valid) throw new Error(preview.issues.slice(0, 3).join(" · "));
+    const now = new Date().toISOString();
+    const importedDraws = preview.records.map(record => ({
+      ...record,
+      id: crypto.randomUUID(),
+      recordedAt: now,
+      validation: "valid"
+    }));
+    state = {
+      ...state,
+      draws: importedDraws,
+      calendar: preview.calendarRecords
+    };
+    saveState(state);
+    render();
+    message.className = "form-message success";
+    message.textContent = "Histórico inicial cargado: " + importedDraws.length +
+      " sorteos y " + preview.calendarCount +
+      " fechas de calendario. Se conservaron las etiquetas de verificación originales.";
+  } catch (error) {
+    message.className = "form-message error";
+    message.textContent = "No se pudo preparar el histórico automáticamente: " + error.message +
+      ". Puedes cargarlo desde la sección Sorteos.";
+  }
+}
+
+bootstrapHistoricalData();

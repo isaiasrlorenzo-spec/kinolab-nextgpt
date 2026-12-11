@@ -126,7 +126,11 @@
           <div><span class="field-hint">Universo detectado</span><strong id="predictionUniverse">—</strong></div>
           <button class="button primary" id="generatePredictions" type="button">Generar 3 jugadas</button>
         </div>
-        <div id="predictionMessage" class="form-message" role="status" aria-live="polite">Importa o registra al menos 12 sorteos para habilitar el primer experimento.</div>
+        <div class="comparison-toolbar panel">
+          <div><label for="comparisonDraw">Comparar las jugadas contra este sorteo</label><select id="comparisonDraw" aria-describedby="comparisonHint"></select></div>
+          <p id="comparisonHint" class="field-hint">KinoLab calculará las jugadas con los sorteos anteriores a la fecha elegida y resaltará las coincidencias con el resultado seleccionado.</p>
+        </div>
+        <div id="predictionMessage" class="form-message" role="status" aria-live="polite">Selecciona un sorteo para evaluar las jugadas.</div>
         <div id="predictionResults" class="prediction-grid">
           <article class="prediction-card prediction-empty"><span class="prediction-index">01</span><h3>Frecuencia reciente</h3><p>Se mostrará al generar el experimento.</p></article>
           <article class="prediction-card prediction-empty"><span class="prediction-index">02</span><h3>Frecuencia + recencia</h3><p>Se mostrará al generar el experimento.</p></article>

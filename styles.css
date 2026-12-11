@@ -64,3 +64,5 @@
 .distribution-title{margin-top:22px}
 .distribution-table th:not(:first-child){min-width:125px}
 @media(max-width:720px){.backtest-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.backtest-panel{padding:13px}.backtest-table th,.backtest-table td{padding:9px 7px}}
+
+.comparison-stats-table{min-width:850px}.comparison-stats-table tbody th small{display:inline-block;color:#718096;font-weight:500;margin-top:3px}.comparison-stats-table td strong{font-variant-numeric:tabular-nums}

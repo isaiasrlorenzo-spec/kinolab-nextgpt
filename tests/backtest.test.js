@@ -17,6 +17,9 @@ test("walk-forward evaluates only after 12 prior draws and returns three strateg
   assert.equal(result.excludedInitialDraws, 12);
   assert.equal(result.strategies.length, 3);
   assert.ok(result.strategies.every(strategy => strategy.evaluatedDraws === 2));
+  assert.equal(result.observations.length, 2);
+  assert.equal(result.observations[0].universe, 80);
+  assert.ok(Object.keys(result.observations[0].hitsByStrategy).length === 3);
 });
 
 test("uses the target draw universe at the 80-to-84 transition", () => {
@@ -28,6 +31,7 @@ test("uses the target draw universe at the 80-to-84 transition", () => {
   const result = evaluateHistoricalStrategies(draws);
   assert.equal(result.evaluatedDraws, 1);
   assert.ok(result.randomExpectedAverage > 2.3 && result.randomExpectedAverage < 2.4);
+  assert.equal(result.observations[0].universe, 84);
 });
 
 test("returns no evaluations when fewer than 13 draws are available", () => {

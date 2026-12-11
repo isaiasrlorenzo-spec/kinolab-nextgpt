@@ -6,6 +6,7 @@ export function evaluateHistoricalStrategies(draws, minimumTrainingDraws = 12) {
   const strategies = new Map();
   let evaluatedDraws = 0;
   let randomExpectedTotal = 0;
+  const observations = [];
 
   for (let index = minimumTrainingDraws; index < ordered.length; index += 1) {
     const target = ordered[index];
@@ -17,6 +18,7 @@ export function evaluateHistoricalStrategies(draws, minimumTrainingDraws = 12) {
     const targetNumbers = new Set(target.numbers);
     evaluatedDraws += 1;
     randomExpectedTotal += 200 / universe;
+    const hitsByStrategy = {};
 
     for (const play of plays) {
       if (!strategies.has(play.title)) {
@@ -34,6 +36,7 @@ export function evaluateHistoricalStrategies(draws, minimumTrainingDraws = 12) {
       }
       const result = strategies.get(play.title);
       const hits = play.numbers.filter(number => targetNumbers.has(number)).length;
+      hitsByStrategy[play.title] = hits;
       result.totalHits += hits;
       result.evaluatedDraws += 1;
       result.distribution[hits] += 1;
@@ -42,6 +45,7 @@ export function evaluateHistoricalStrategies(draws, minimumTrainingDraws = 12) {
       if (hits >= 5) result.atLeast5 += 1;
       result.maximum = Math.max(result.maximum, hits);
     }
+    observations.push({ date: target.date, universe, hitsByStrategy });
   }
 
   const results = [...strategies.values()].map(result => ({
@@ -57,6 +61,7 @@ export function evaluateHistoricalStrategies(draws, minimumTrainingDraws = 12) {
     evaluatedDraws,
     excludedInitialDraws: Math.min(ordered.length, minimumTrainingDraws),
     randomExpectedAverage: evaluatedDraws ? randomExpectedTotal / evaluatedDraws : 0,
-    strategies: results
+    strategies: results,
+    observations
   };
 }

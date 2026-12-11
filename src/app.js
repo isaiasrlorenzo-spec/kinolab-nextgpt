@@ -43,6 +43,7 @@ function render() {
   $("#calendarHistory").innerHTML = calendarEntries.length ? calendarEntries.map(entry =>
     `<article class="history-item"><header><span>${new Date(entry.date + "T12:00:00").toLocaleDateString("es-DO")}</span><span>${labels[entry.status] || entry.status}</span></header><p>${escapeHtml(entry.note || "Sin nota")}${entry.source ? "<br>Fuente: " + escapeHtml(entry.source) : ""}</p></article>`
   ).join("") : '<div class="empty-state">Todavía no hay fechas clasificadas.</div>';
+  if (state.draws.length >= 13 && $("#comparisonDraw").value) generateAndCompare();
 }
 
 function drawCard(draw) {

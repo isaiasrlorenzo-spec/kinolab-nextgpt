@@ -21,7 +21,14 @@ function render() {
   $("#integrityState").textContent = "Correcta";
   $("#predictionDrawCount").textContent = String(draws.length);
   $("#predictionUniverse").textContent = draws[0]?.universe ?? "—";
-  $("#generatePredictions").disabled = draws.length < 12;
+  $("#generatePredictions").disabled = draws.length < 13;
+  const comparisonSelect = $("#comparisonDraw");
+  const previousSelection = comparisonSelect.value;
+  comparisonSelect.innerHTML = draws.map(draw =>
+    `<option value="${escapeHtml(draw.date)}">${new Date(draw.date + "T12:00:00").toLocaleDateString("es-DO")} · ${draw.numbers.length} números</option>`
+  ).join("");
+  comparisonSelect.value = draws.some(draw => draw.date === previousSelection)
+    ? previousSelection : (draws[0]?.date || "");
   const recent = draws.slice(0, 4);
   $("#recentDraws").innerHTML = recent.length ? recent.map(draw => drawCard(draw)).join("") : "Todavía no hay sorteos registrados. Puedes comenzar con un registro de prueba.";
   $("#drawHistory").innerHTML = draws.length ? draws.map(draw => drawCard(draw)).join("") : '<div class="empty-state">El historial aparecerá aquí después del primer registro.</div>';
@@ -124,26 +131,57 @@ $("#calendarForm").addEventListener("submit", event => {
 
 $("#goRegister").addEventListener("click", () => location.hash = "sorteos");
 
-$("#generatePredictions").addEventListener("click", () => {
+let currentPlays = [];
+
+function renderPredictionResults(plays, targetDraw, trainingCount) {
   const output = $("#predictionResults");
   const message = $("#predictionMessage");
-  const draws = [...state.draws].sort((a, b) => a.date.localeCompare(b.date));
-  try {
-    const plays = generateExperimentalPlays(draws);
-    output.innerHTML = plays.map((play, index) => `
+  const targetNumbers = new Set(targetDraw.numbers);
+  output.innerHTML = plays.map((play, index) => {
+    const hits = play.numbers.filter(number => targetNumbers.has(number));
+    const balls = play.numbers.map(number => {
+      const matched = targetNumbers.has(number);
+      return `<span class="prediction-ball${matched ? " is-hit" : ""}"${matched ? ' title="Coincide con el sorteo"' : ""}>${String(number).padStart(2, "0")}</span>`;
+    }).join("");
+    return `
       <article class="prediction-card">
         <div class="prediction-card-head"><span class="prediction-index">0${index + 1}</span><span class="prediction-method">${escapeHtml(play.method)}</span></div>
         <h3>${escapeHtml(play.title)}</h3>
-        <div class="prediction-balls">${play.numbers.map(n => `<span class="prediction-ball">${String(n).padStart(2,"0")}</span>`).join("")}</div>
+        <div class="prediction-balls">${balls}</div>
+        <div class="hit-summary"><strong>${hits.length}/10</strong><span>coincidencias con el sorteo</span></div>
         <p>${escapeHtml(play.description)}</p>
-      </article>`).join("");
-    message.className = "form-message success";
-    message.textContent = "Experimento generado con " + draws.length + " sorteos. Guarda o exporta tus resultados por separado; esta generación no modifica el histórico.";
+      </article>`;
+  }).join("");
+  const dateLabel = new Date(targetDraw.date + "T12:00:00").toLocaleDateString("es-DO");
+  message.className = "form-message success";
+  message.textContent = "Comparación del " + dateLabel + ": las jugadas se calcularon usando únicamente los " + trainingCount + " sorteos anteriores. Los números verdes son coincidencias.";
+}
+
+function generateAndCompare() {
+  const message = $("#predictionMessage");
+  const selectedDate = $("#comparisonDraw").value;
+  const targetDraw = state.draws.find(draw => draw.date === selectedDate);
+  if (!targetDraw) {
+    currentPlays = [];
+    message.className = "form-message error";
+    message.textContent = "Selecciona un sorteo válido para realizar la comparación.";
+    return;
+  }
+  const trainingDraws = state.draws.filter(draw => draw.date < targetDraw.date)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  try {
+    currentPlays = generateExperimentalPlays(trainingDraws);
+    renderPredictionResults(currentPlays, targetDraw, trainingDraws.length);
   } catch (error) {
+    currentPlays = [];
+    $("#predictionResults").innerHTML = '<div class="prediction-card prediction-empty">No hay suficientes sorteos anteriores a la fecha seleccionada.</div>';
     message.className = "form-message error";
     message.textContent = error.message;
   }
-});
+}
+
+$("#generatePredictions").addEventListener("click", generateAndCompare);
+$("#comparisonDraw").addEventListener("change", generateAndCompare);
 let pendingImport = null;
 
 function reviewImportPayload(payload) {

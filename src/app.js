@@ -2,6 +2,7 @@ import { loadState, saveState, parseNumbers, validateDraw } from "./domain.js";
 import { previewHistoricalImport } from "./import.js";
 import { CALENDAR_STATUSES, validateCalendarEntry } from "./calendar.js";
 import { generateExperimentalPlays } from "./predictor.js";
+import { evaluateHistoricalStrategies } from "./backtest.js";
 
 let state = loadState();
 state = { ...state, calendar: Array.isArray(state.calendar) ? state.calendar : [] };
@@ -11,6 +12,49 @@ const today = new Date();
 const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 dateInput.value = localDate;
 $("#todayLabel").textContent = today.toLocaleDateString("es-DO", { day: "numeric", month: "short", year: "numeric" });
+
+
+function renderBacktest() {
+  const output = $("#backtestResults");
+  const summary = evaluateHistoricalStrategies(state.draws);
+  if (!summary.evaluatedDraws) {
+    output.innerHTML = '<div class="empty-state">Se necesitan al menos 13 sorteos para iniciar la evaluación histórica.</div>';
+    return;
+  }
+  const average = value => value.toFixed(3);
+  const rows = summary.strategies.map(strategy => `
+    <tr>
+      <th scope="row">${escapeHtml(strategy.title)}</th>
+      <td>${strategy.evaluatedDraws}</td>
+      <td><strong>${average(strategy.averageHits)}</strong></td>
+      <td>${strategy.atLeast3}</td>
+      <td>${strategy.atLeast4}</td>
+      <td>${strategy.atLeast5}</td>
+      <td>${strategy.maximum}</td>
+    </tr>`).join("");
+  const distributionRows = Array.from({ length: 11 }, (_, hits) => `
+    <tr><th scope="row">${hits}</th>${summary.strategies.map(strategy =>
+      `<td>${strategy.distribution[hits]}</td>`).join("")}</tr>`).join("");
+  output.innerHTML = `
+    <div class="backtest-meta">
+      <div><span>Sorteos en histórico</span><strong>${summary.totalDraws}</strong></div>
+      <div><span>Sorteos evaluados</span><strong>${summary.evaluatedDraws}</strong></div>
+      <div><span>Entrenamiento mínimo</span><strong>${summary.minimumTrainingDraws}</strong></div>
+      <div><span>Referencia aleatoria teórica</span><strong>${average(summary.randomExpectedAverage)}</strong></div>
+    </div>
+    <p class="field-hint">Cada evaluación usa únicamente los sorteos anteriores a la fecha objetivo. Las primeras ${summary.excludedInitialDraws} fechas quedan fuera por falta de historial de entrenamiento.</p>
+    <div class="table-scroll"><table class="backtest-table">
+      <thead><tr><th>Estrategia</th><th>Sorteos</th><th>Media / 10</th><th>≥3</th><th>≥4</th><th>≥5</th><th>Máx.</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <h3 class="distribution-title">Distribución de aciertos por jugada</h3>
+    <div class="table-scroll"><table class="backtest-table distribution-table">
+      <thead><tr><th>Aciertos</th>${summary.strategies.map(strategy => `<th>${escapeHtml(strategy.title)}</th>`).join("")}</tr></thead>
+      <tbody>${distributionRows}</tbody>
+    </table></div>
+    <p class="field-hint">La referencia aleatoria es el promedio esperado de una jugada aleatoria de 10 números: 2.50 aciertos en universo 80 y aproximadamente 2.38 en universo 84, ponderado por los sorteos evaluados. No es una predicción ni una garantía.</p>
+  `;
+}
 
 function render() {
   const draws = [...state.draws].sort((a, b) => b.date.localeCompare(a.date));
@@ -43,6 +87,7 @@ function render() {
   $("#calendarHistory").innerHTML = calendarEntries.length ? calendarEntries.map(entry =>
     `<article class="history-item"><header><span>${new Date(entry.date + "T12:00:00").toLocaleDateString("es-DO")}</span><span>${labels[entry.status] || entry.status}</span></header><p>${escapeHtml(entry.note || "Sin nota")}${entry.source ? "<br>Fuente: " + escapeHtml(entry.source) : ""}</p></article>`
   ).join("") : '<div class="empty-state">Todavía no hay fechas clasificadas.</div>';
+  renderBacktest();
   if (state.draws.length >= 13 && $("#comparisonDraw").value) generateAndCompare();
 }
 

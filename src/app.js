@@ -1,0 +1,447 @@
+import { loadState, saveState, parseNumbers, validateDraw } from "./domain.js";
+import { previewHistoricalImport } from "./import.js";
+import { CALENDAR_STATUSES, validateCalendarEntry } from "./calendar.js";
+import { generateExperimentalPlays } from "./predictor.js";
+import { evaluateHistoricalStrategies, compareHistoricalStrategies } from "./backtest.js";
+
+let state = loadState();
+state = { ...state, calendar: Array.isArray(state.calendar) ? state.calendar : [] };
+const $ = selector => document.querySelector(selector);
+const dateInput = $("#drawDate");
+const today = new Date();
+const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+dateInput.value = localDate;
+$("#todayLabel").textContent = today.toLocaleDateString("es-DO", { day: "numeric", month: "short", year: "numeric" });
+
+
+function renderBacktest() {
+  const output = $("#backtestResults");
+  const summary = evaluateHistoricalStrategies(state.draws);
+  if (!summary.evaluatedDraws) {
+    output.innerHTML = '<div class="empty-state">Se necesitan al menos 13 sorteos para iniciar la evaluación histórica.</div>';
+    return;
+  }
+  const average = value => value.toFixed(3);
+  const pendingSecondary = state.draws.filter(draw => draw.verification?.status === "primary_only_pending_secondary").length;
+  const secondaryMatched = state.draws.filter(draw => draw.verification?.status === "secondary_match").length;
+  const rows = summary.strategies.map(strategy => `
+    <tr>
+      <th scope="row">${escapeHtml(strategy.title)}</th>
+      <td>${strategy.evaluatedDraws}</td>
+      <td><strong>${average(strategy.averageHits)}</strong></td>
+      <td>${strategy.atLeast3}</td>
+      <td>${strategy.atLeast4}</td>
+      <td>${strategy.atLeast5}</td>
+      <td>${strategy.maximum}</td>
+    </tr>`).join("");
+  const distributionRows = Array.from({ length: 11 }, (_, hits) => `
+    <tr><th scope="row">${hits}</th>${summary.strategies.map(strategy =>
+      `<td>${strategy.distribution[hits]}</td>`).join("")}</tr>`).join("");
+
+  const comparisons = compareHistoricalStrategies(summary.observations, summary.strategies.map(strategy => strategy.title));
+  const comparisonRows = comparisons.pairs.map(pair => {
+    const interval = pair.interval ? "[" + average(pair.interval.lower) + ", " + average(pair.interval.upper) + "]" : "Muestra insuficiente";
+    const interpretation = !pair.interval ? "No estimado" : pair.interval.lower > 0 ? "Ventaja de A" : pair.interval.upper < 0 ? "Ventaja de B" : "Sin diferencia concluyente";
+    return "<tr><th scope=\"row\">" + escapeHtml(pair.strategyA) + "<br><small>vs. " + escapeHtml(pair.strategyB) + "</small></th>" +
+      "<td>" + pair.wins + "</td><td>" + pair.ties + "</td><td>" + pair.losses + "</td>" +
+      "<td><strong>" + (pair.meanDifference >= 0 ? "+" : "") + average(pair.meanDifference) + "</strong></td>" +
+      "<td>" + interval + "</td><td>" + interpretation + "</td></tr>";
+  }).join("");
+  const quarterGroups = new Map();
+  for (const observation of summary.observations) {
+    const [year, month] = observation.date.split("-").map(Number);
+    const quarter = `T${Math.floor((month - 1) / 3) + 1} ${year}`;
+    if (!quarterGroups.has(quarter)) quarterGroups.set(quarter, []);
+    quarterGroups.get(quarter).push(observation);
+  }
+  const universeGroups = [80, 84].map(universe => [
+    `Universo ${universe}`,
+    summary.observations.filter(item => item.universe === universe)
+  ]).filter(([, entries]) => entries.length);
+
+  const breakdownTable = groups => groups.map(([label, entries]) => {
+    const expected = entries.reduce((sum, item) => sum + 200 / item.universe, 0) / entries.length;
+    const cells = summary.strategies.map(strategy => {
+      const hits = entries.map(item => item.hitsByStrategy[strategy.title]).filter(Number.isFinite);
+      const mean = hits.reduce((sum, value) => sum + value, 0) / hits.length;
+      const ge4 = hits.filter(value => value >= 4).length / hits.length * 100;
+      return `<td><strong>${average(mean)}</strong><small class="breakdown-sub">${ge4.toFixed(1)}% con ≥4</small></td>`;
+    }).join("");
+    return `<tr><th scope="row">${escapeHtml(label)}</th><td>${entries.length}</td><td>${average(expected)}</td>${cells}</tr>`;
+  }).join("");
+  const strategyHeaders = summary.strategies.map(strategy => `<th>${escapeHtml(strategy.title)}</th>`).join("");
+  const quarterRows = breakdownTable([...quarterGroups.entries()]);
+  const universeRows = breakdownTable(universeGroups);
+  output.innerHTML = `
+    <div class="backtest-meta">
+      <div><span>Sorteos en histórico</span><strong>${summary.totalDraws}</strong></div>
+      <div><span>Sorteos evaluados</span><strong>${summary.evaluatedDraws}</strong></div>
+      <div><span>Entrenamiento mínimo</span><strong>${summary.minimumTrainingDraws}</strong></div>
+      <div><span>Referencia aleatoria teórica</span><strong>${average(summary.randomExpectedAverage)}</strong></div>
+    </div>
+    <p class="field-hint">Cada evaluación usa únicamente los sorteos anteriores a la fecha objetivo. Las primeras ${summary.excludedInitialDraws} fechas quedan fuera por falta de historial de entrenamiento.</p>
+    <div class="table-scroll"><table class="backtest-table">
+      <thead><tr><th>Estrategia</th><th>Sorteos</th><th>Media / 10</th><th>≥3</th><th>≥4</th><th>≥5</th><th>Máx.</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <h3 class="distribution-title">Comparación estadística entre estrategias</h3>
+    <p class="field-hint">Comparación pareada: las dos estrategias se miden sobre los mismos sorteos. A gana cuando obtiene más aciertos que B; también se cuentan empates y derrotas.</p>
+    <div class="table-scroll"><table class="backtest-table comparison-stats-table">
+      <thead><tr><th>Comparación (A vs. B)</th><th>A gana</th><th>Empate</th><th>B gana</th><th>Diferencia media A−B</th><th>IC 95% aproximado</th><th>Lectura</th></tr></thead>
+      <tbody>${comparisonRows}</tbody>
+    </table></div>
+    <p class="field-hint">Intervalos estimados con 2,000 remuestreos bootstrap por bloques contiguos de 7 sorteos y semilla fija. Si el intervalo incluye cero, no hay evidencia de una ventaja consistente en este histórico. Es una estimación aproximada, no una garantía predictiva.</p>
+    <h3 class="distribution-title">Desglose por trimestre</h3>
+    <p class="field-hint">Media de aciertos por jugada. Debajo de cada media aparece el porcentaje de jugadas con cuatro o más aciertos.</p>
+    <div class="table-scroll"><table class="backtest-table breakdown-table">
+      <thead><tr><th>Período</th><th>Sorteos</th><th>Referencia aleatoria</th>${strategyHeaders}</tr></thead>
+      <tbody>${quarterRows}</tbody>
+    </table></div>
+    <h3 class="distribution-title">Desglose por universo</h3>
+    <div class="table-scroll"><table class="backtest-table breakdown-table">
+      <thead><tr><th>Universo</th><th>Sorteos</th><th>Referencia aleatoria</th>${strategyHeaders}</tr></thead>
+      <tbody>${universeRows}</tbody>
+    </table></div>
+    <h3 class="distribution-title">Distribución de aciertos por jugada</h3>
+    <div class="table-scroll"><table class="backtest-table distribution-table">
+      <thead><tr><th>Aciertos</th>${summary.strategies.map(strategy => `<th>${escapeHtml(strategy.title)}</th>`).join("")}</tr></thead>
+      <tbody>${distributionRows}</tbody>
+    </table></div>
+    <p class="field-hint">Verificación de las fuentes: ${secondaryMatched} sorteos contrastados con una segunda fuente y ${pendingSecondary} pendientes de ese contraste. La referencia aleatoria es el promedio esperado de una jugada aleatoria de 10 números: 2.50 aciertos en universo 80 y aproximadamente 2.38 en universo 84, ponderado por los sorteos evaluados. No es una predicción ni una garantía.</p>
+  `;
+}
+
+function render() {
+  const draws = [...state.draws].sort((a, b) => b.date.localeCompare(a.date));
+  $("#drawCount").textContent = String(draws.length);
+  $("#lastDrawDate").textContent = draws[0] ? new Date(draws[0].date + "T12:00:00").toLocaleDateString("es-DO") : "—";
+  $("#lastDrawState").textContent = draws[0] ? "20 números validados" : "Sin registros";
+  $("#activeUniverse").textContent = draws[0]?.universe ?? "84";
+  $("#integrityState").textContent = "Correcta";
+  $("#predictionDrawCount").textContent = String(draws.length);
+  $("#predictionUniverse").textContent = draws[0]?.universe ?? "—";
+  $("#generatePredictions").disabled = draws.length < 13;
+  const comparisonSelect = $("#comparisonDraw");
+  const previousSelection = comparisonSelect.value;
+  comparisonSelect.innerHTML = draws.map(draw =>
+    `<option value="${escapeHtml(draw.date)}">${new Date(draw.date + "T12:00:00").toLocaleDateString("es-DO")} · ${draw.numbers.length} números</option>`
+  ).join("");
+  comparisonSelect.value = draws.some(draw => draw.date === previousSelection)
+    ? previousSelection : (draws[0]?.date || "");
+  const recent = draws.slice(0, 4);
+  $("#recentDraws").innerHTML = recent.length ? recent.map(draw => drawCard(draw)).join("") : "Todavía no hay sorteos registrados. Puedes comenzar con un registro de prueba.";
+  $("#drawHistory").innerHTML = draws.length ? draws.map(draw => drawCard(draw)).join("") : '<div class="empty-state">El historial aparecerá aquí después del primer registro.</div>';
+  const calendarEntries = [...state.calendar].sort((x, y) => y.date.localeCompare(x.date));
+  const labels = {
+    suspension_confirmed: "Suspensión confirmada",
+    no_draw_assumed: "Sin sorteo asumido · provisional",
+    result_pending: "Resultado pendiente",
+    investigation_pending: "Pendiente de investigación",
+    discrepancy: "Discrepancia entre fuentes"
+  };
+  $("#calendarHistory").innerHTML = calendarEntries.length ? calendarEntries.map(entry =>
+    `<article class="history-item"><header><span>${new Date(entry.date + "T12:00:00").toLocaleDateString("es-DO")}</span><span>${labels[entry.status] || entry.status}</span></header><p>${escapeHtml(entry.note || "Sin nota")}${entry.source ? "<br>Fuente: " + escapeHtml(entry.source) : ""}</p></article>`
+  ).join("") : '<div class="empty-state">Todavía no hay fechas clasificadas.</div>';
+  renderBacktest();
+  if (state.draws.length >= 13 && $("#comparisonDraw").value) generateAndCompare();
+}
+
+function drawCard(draw) {
+  const balls = draw.numbers.map(n => `<span class="ball">${String(n).padStart(2, "0")}</span>`).join("");
+  const status = draw.verification?.status;
+  const verificationLabels = {
+    secondary_match: "Dos fuentes coincidentes",
+    primary_only_pending_secondary: "Pendiente de segunda fuente",
+    discrepancy: "Discrepancia entre fuentes"
+  };
+  const verificationClass = status === "secondary_match" ? "verification-good"
+    : status === "primary_only_pending_secondary" ? "verification-pending"
+    : status === "discrepancy" ? "verification-alert" : "verification-neutral";
+  const verificationLabel = verificationLabels[status] || "Verificación no clasificada";
+  const source = draw.verification?.primarySource || draw.source || "Fuente no especificada";
+  const secondary = draw.verification?.secondarySource?.name;
+  return `<article class="history-item">
+    <header><span>${new Date(draw.date + "T12:00:00").toLocaleDateString("es-DO")} · Universo ${draw.universe}</span><span class="verification-tag ${verificationClass}">${verificationLabel}</span></header>
+    <p>${balls}</p>
+    <div class="record-meta">Fuente primaria: ${escapeHtml(source)}${secondary ? " · Contraste: " + escapeHtml(secondary) : ""}</div>
+  </article>`;
+}
+
+$("#drawForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const message = $("#formMessage");
+  try {
+    const numbers = parseNumbers($("#drawNumbers").value);
+    const record = {
+      id: crypto.randomUUID(),
+      date: dateInput.value,
+      universe: Number($("#drawUniverse").value),
+      numbers: [...numbers].sort((a, b) => a - b),
+      source: $("#drawSource").value.trim(),
+      recordedAt: new Date().toISOString(),
+      validation: "valid"
+    };
+    validateDraw(record, state.draws);
+    state = { ...state, draws: [...state.draws, record] };
+    saveState(state);
+    message.className = "form-message success";
+    message.textContent = "Sorteo validado y guardado en este navegador.";
+    $("#drawNumbers").value = "";
+    $("#drawSource").value = "";
+    render();
+  } catch (error) {
+    message.className = "form-message error";
+    message.textContent = error.message || "No se pudo guardar el sorteo.";
+  }
+});
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+$("#calendarForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const message = $("#calendarMessage");
+  try {
+    const entry = validateCalendarEntry({
+      date: $("#calendarDate").value,
+      status: $("#calendarStatus").value,
+      note: $("#calendarNote").value,
+      source: $("#calendarSource").value
+    });
+    const existing = state.calendar.find(item => item.date === entry.date);
+    if (existing) {
+      throw new Error("Esa fecha ya está clasificada. No se sobrescribirá automáticamente.");
+    }
+    state = { ...state, calendar: [...state.calendar, entry] };
+    saveState(state);
+    message.className = "form-message success";
+    message.textContent = entry.provisional
+      ? "Fecha guardada como ausencia asumida provisional. No equivale a una suspensión confirmada."
+      : "Estado de fecha guardado.";
+    $("#calendarNote").value = "";
+    $("#calendarSource").value = "";
+    render();
+  } catch (error) {
+    message.className = "form-message error";
+    message.textContent = error.message || "No se pudo guardar la fecha.";
+  }
+});
+
+$("#goRegister").addEventListener("click", () => location.hash = "sorteos");
+
+let currentPlays = [];
+
+function renderPredictionResults(plays, targetDraw, trainingCount) {
+  const output = $("#predictionResults");
+  const message = $("#predictionMessage");
+  const targetNumbers = new Set(targetDraw.numbers);
+  output.innerHTML = plays.map((play, index) => {
+    const hits = play.numbers.filter(number => targetNumbers.has(number));
+    const balls = play.numbers.map(number => {
+      const matched = targetNumbers.has(number);
+      return `<span class="prediction-ball${matched ? " is-hit" : ""}"${matched ? ' title="Coincide con el sorteo"' : ""}>${String(number).padStart(2, "0")}</span>`;
+    }).join("");
+    return `
+      <article class="prediction-card">
+        <div class="prediction-card-head"><span class="prediction-index">0${index + 1}</span><span class="prediction-method">${escapeHtml(play.method)}</span></div>
+        <h3>${escapeHtml(play.title)}</h3>
+        <div class="prediction-balls">${balls}</div>
+        <div class="hit-summary"><strong>${hits.length}/10</strong><span>coincidencias con el sorteo</span></div>
+        <p>${escapeHtml(play.description)}</p>
+      </article>`;
+  }).join("");
+  const dateLabel = new Date(targetDraw.date + "T12:00:00").toLocaleDateString("es-DO");
+  message.className = "form-message success";
+  message.textContent = "Comparación del " + dateLabel + ": las jugadas se calcularon usando únicamente los " + trainingCount + " sorteos anteriores. Los números verdes son coincidencias.";
+}
+
+function generateAndCompare() {
+  const message = $("#predictionMessage");
+  const selectedDate = $("#comparisonDraw").value;
+  const targetDraw = state.draws.find(draw => draw.date === selectedDate);
+  if (!targetDraw) {
+    currentPlays = [];
+    message.className = "form-message error";
+    message.textContent = "Selecciona un sorteo válido para realizar la comparación.";
+    return;
+  }
+  const trainingDraws = state.draws.filter(draw => draw.date < targetDraw.date)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  try {
+    currentPlays = generateExperimentalPlays(trainingDraws);
+    renderPredictionResults(currentPlays, targetDraw, trainingDraws.length);
+  } catch (error) {
+    currentPlays = [];
+    $("#predictionResults").innerHTML = '<div class="prediction-card prediction-empty">No hay suficientes sorteos anteriores a la fecha seleccionada.</div>';
+    message.className = "form-message error";
+    message.textContent = error.message;
+  }
+}
+
+$("#generatePredictions").addEventListener("click", generateAndCompare);
+$("#comparisonDraw").addEventListener("change", generateAndCompare);
+let pendingImport = null;
+
+function reviewImportPayload(payload) {
+  const output = $("#importPreview");
+  const confirmButton = $("#confirmImport");
+  pendingImport = null;
+  confirmButton.disabled = true;
+  confirmButton.hidden = true;
+
+  const preview = previewHistoricalImport(payload, state.draws, state.calendar);
+  if (!preview.valid) {
+    output.className = "form-message error";
+    output.textContent = "No se puede importar todavía: " + preview.issues.slice(0, 5).join(" · ");
+    return false;
+  }
+
+  const dates = preview.records.map(item => item.date).sort();
+  pendingImport = { draws: preview.records, calendar: preview.calendarRecords };
+  const verification = preview.verificationSummary;
+  output.className = "form-message success";
+  output.innerHTML = `<strong>Vista previa correcta.</strong>
+    <div class="import-summary">
+      <div><b>${preview.count}</b><span>sorteos</span></div>
+      <div><b>${preview.calendarCount}</b><span>fechas de calendario</span></div>
+      <div><b>${verification.secondaryMatch}</b><span>dos fuentes coincidentes</span></div>
+      <div><b>${verification.primaryOnlyPendingSecondary}</b><span>pendientes de segunda fuente</span></div>
+    </div>
+    <p>${dates.length ? "Período: " + dates[0] + " a " + dates[dates.length - 1] + ". " : ""}No se ha guardado nada todavía. Los resultados pendientes conservarán esa etiqueta.</p>`;
+  confirmButton.textContent = "Confirmar e incorporar " + preview.count + " sorteos y " + preview.calendarCount + " fechas";
+  confirmButton.disabled = false;
+  confirmButton.hidden = false;
+  return true;
+}
+
+$("#previewImport").addEventListener("click", async () => {
+  const file = $("#historyFile").files?.[0];
+  const output = $("#importPreview");
+  pendingImport = null;
+  $("#confirmImport").disabled = true;
+  $("#confirmImport").hidden = true;
+
+  if (!file) {
+    output.className = "form-message error";
+    output.textContent = "Selecciona primero un archivo JSON.";
+    return;
+  }
+
+  try {
+    reviewImportPayload(JSON.parse(await file.text()));
+  } catch {
+    output.className = "form-message error";
+    output.textContent = "No se pudo leer el archivo. Comprueba que sea un JSON válido.";
+  }
+});
+
+$("#loadAnnualHistory").addEventListener("click", async () => {
+  const output = $("#importPreview");
+  const button = $("#loadAnnualHistory");
+  pendingImport = null;
+  $("#confirmImport").disabled = true;
+  $("#confirmImport").hidden = true;
+  button.disabled = true;
+  button.textContent = "Cargando histórico…";
+  output.className = "form-message";
+  output.textContent = "Descargando el histórico anual guardado en GitHub.";
+
+  try {
+    const url = "https://raw.githubusercontent.com/isaiasrlorenzo-spec/kinolab-nextgpt/spec/kinolab-next-blueprint/data/historico-super-kino-tv-2025-12-06_2026-12-06.json";
+    const response = await fetch(url, { cache: "no-store" });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const payload = await response.json();
+    reviewImportPayload(payload);
+  } catch (error) {
+    output.className = "form-message error";
+    output.textContent = "No se pudo descargar el histórico desde GitHub. Puedes descargar el JSON desde el repositorio y seleccionarlo manualmente. Detalle: " + error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Cargar histórico anual desde GitHub";
+  }
+});
+
+$("#historyFile").addEventListener("change", () => {
+  pendingImport = null;
+  $("#confirmImport").disabled = true;
+  $("#confirmImport").hidden = true;
+});
+$("#confirmImport").addEventListener("click", () => {
+  if (!pendingImport || (!pendingImport.draws.length && !pendingImport.calendar.length)) return;
+  const now = new Date().toISOString();
+  const imported = pendingImport.draws.map(record => ({
+    ...record,
+    id: crypto.randomUUID(),
+    recordedAt: now,
+    validation: "valid"
+  }));
+  const importedCalendar = pendingImport.calendar;
+  state = { ...state, draws: [...state.draws, ...imported], calendar: [...state.calendar, ...importedCalendar] };
+  saveState(state);
+  pendingImport = null;
+  $("#importPreview").className = "form-message success";
+  const matched = imported.filter(item => item.verification?.status === "secondary_match").length;
+  const pending = imported.filter(item => item.verification?.status === "primary_only_pending_secondary").length;
+  $("#importPreview").textContent = "Importación completada: " + imported.length + " sorteos y " + importedCalendar.length + " anotaciones. Se conservaron " + matched + " resultados contrastados y " + pending + " pendientes de segunda fuente. Exporta un respaldo como medida de seguridad.";
+  $("#confirmImport").disabled = true;
+  $("#confirmImport").hidden = true;
+  $("#historyFile").value = "";
+  render();
+});
+
+$("#exportJson").addEventListener("click", () => {
+  const payload = JSON.stringify({ app: "KinoLab Next", schemaVersion: 1, exportedAt: new Date().toISOString(), draws: state.draws, calendar: state.calendar }, null, 2);
+  const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "kinolab-next-respaldo.json";
+  link.click();
+  URL.revokeObjectURL(url);
+});
+
+document.querySelectorAll(".nav-link").forEach(link => link.addEventListener("click", () => {
+  document.querySelectorAll(".nav-link").forEach(item => item.classList.toggle("active", item === link));
+}));
+
+render();
+
+async function bootstrapHistoricalData() {
+  // Solo inicializa instalaciones realmente vacías. Nunca reemplaza datos locales.
+  if (state.draws.length || state.calendar.length) return;
+  const message = $("#predictionMessage");
+  message.textContent = "Preparando el histórico inicial de KinoLab Next…";
+  try {
+    const response = await fetch("./data/historico-super-kino-tv-2025-12-06_2026-12-06.json", { cache: "no-store" });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const payload = await response.json();
+    const preview = previewHistoricalImport(payload, [], []);
+    if (!preview.valid) throw new Error(preview.issues.slice(0, 3).join(" · "));
+    const now = new Date().toISOString();
+    const importedDraws = preview.records.map(record => ({
+      ...record,
+      id: crypto.randomUUID(),
+      recordedAt: now,
+      validation: "valid"
+    }));
+    state = {
+      ...state,
+      draws: importedDraws,
+      calendar: preview.calendarRecords
+    };
+    saveState(state);
+    render();
+    message.className = "form-message success";
+    message.textContent = "Histórico inicial cargado: " + importedDraws.length +
+      " sorteos y " + preview.calendarCount +
+      " fechas de calendario. Se conservaron las etiquetas de verificación originales.";
+  } catch (error) {
+    message.className = "form-message error";
+    message.textContent = "No se pudo preparar el histórico automáticamente: " + error.message +
+      ". Puedes cargarlo desde la sección Sorteos.";
+  }
+}
+
+bootstrapHistoricalData();

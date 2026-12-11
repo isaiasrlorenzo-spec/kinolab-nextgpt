@@ -1,5 +1,3 @@
-const WINDOWS = [20, 50, 100];
-
 function scoreNumbers(draws, universe, mode) {
   const scores = Array.from({ length: universe }, (_, i) => ({ number: i + 1, frequency: 0, lastSeen: Infinity }));
   const recent = draws.slice(-Math.min(draws.length, mode.window));
@@ -49,11 +47,14 @@ export function generateExperimentalPlays(draws, targetUniverse = null) {
   const modes = [
     { title: "Frecuencia reciente", method: "Ventana de 20 sorteos", window: 20, recency: false, frequencyWeight: 1, recencyWeight: 0 },
     { title: "Frecuencia + recencia", method: "Ventana de 50 sorteos", window: 50, recency: true, frequencyWeight: 0.8, recencyWeight: 5 },
-    { title: "Selección diversificada", method: "Ventana de hasta 100 sorteos", window: 100, recency: true, frequencyWeight: 0.65, recencyWeight: 3 }
+    { title: "Selección diversificada", method: "Ventana de hasta 100 sorteos", window: 100, recency: true, frequencyWeight: 0.65, recencyWeight: 3 },
+    { title: "Frecuencia últimos 7 sorteos", method: "Ventana experimental de 7 sorteos", window: 7, recency: false, frequencyWeight: 1, recencyWeight: 0 }
   ];
   return modes.map((mode, index) => ({
     ...mode,
     numbers: chooseDiverse(scoreNumbers(ordered, universe, mode), 10, index * 2),
-    description: "Cálculo exploratorio sobre " + Math.min(ordered.length, mode.window) + " sorteos recientes. No es una predicción con ventaja demostrada."
+    description: mode.window === 7
+      ? "Estrategia experimental: frecuencia simple de los últimos 7 sorteos, sin ponderación adicional por recencia. Resultado exploratorio, sin ventaja predictiva demostrada."
+      : "Cálculo exploratorio sobre " + Math.min(ordered.length, mode.window) + " sorteos recientes. No es una predicción con ventaja demostrada."
   }));
 }

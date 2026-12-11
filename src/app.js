@@ -2,7 +2,7 @@ import { loadState, saveState, parseNumbers, validateDraw } from "./domain.js";
 import { previewHistoricalImport } from "./import.js";
 import { CALENDAR_STATUSES, validateCalendarEntry } from "./calendar.js";
 import { generateExperimentalPlays } from "./predictor.js";
-import { evaluateHistoricalStrategies } from "./backtest.js";
+import { evaluateHistoricalStrategies, compareHistoricalStrategies } from "./backtest.js";
 
 let state = loadState();
 state = { ...state, calendar: Array.isArray(state.calendar) ? state.calendar : [] };
@@ -38,6 +38,15 @@ function renderBacktest() {
     <tr><th scope="row">${hits}</th>${summary.strategies.map(strategy =>
       `<td>${strategy.distribution[hits]}</td>`).join("")}</tr>`).join("");
 
+  const comparisons = compareHistoricalStrategies(summary.observations, summary.strategies.map(strategy => strategy.title));
+  const comparisonRows = comparisons.pairs.map(pair => {
+    const interval = pair.interval ? "[" + average(pair.interval.lower) + ", " + average(pair.interval.upper) + "]" : "Muestra insuficiente";
+    const interpretation = !pair.interval ? "No estimado" : pair.interval.lower > 0 ? "Ventaja de A" : pair.interval.upper < 0 ? "Ventaja de B" : "Sin diferencia concluyente";
+    return "<tr><th scope=\"row\">" + escapeHtml(pair.strategyA) + "<br><small>vs. " + escapeHtml(pair.strategyB) + "</small></th>" +
+      "<td>" + pair.wins + "</td><td>" + pair.ties + "</td><td>" + pair.losses + "</td>" +
+      "<td><strong>" + (pair.meanDifference >= 0 ? "+" : "") + average(pair.meanDifference) + "</strong></td>" +
+      "<td>" + interval + "</td><td>" + interpretation + "</td></tr>";
+  }).join("");
   const quarterGroups = new Map();
   for (const observation of summary.observations) {
     const [year, month] = observation.date.split("-").map(Number);
@@ -75,6 +84,13 @@ function renderBacktest() {
       <thead><tr><th>Estrategia</th><th>Sorteos</th><th>Media / 10</th><th>≥3</th><th>≥4</th><th>≥5</th><th>Máx.</th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div>
+    <h3 class="distribution-title">Comparación estadística entre estrategias</h3>
+    <p class="field-hint">Comparación pareada: las dos estrategias se miden sobre los mismos sorteos. A gana cuando obtiene más aciertos que B; también se cuentan empates y derrotas.</p>
+    <div class="table-scroll"><table class="backtest-table comparison-stats-table">
+      <thead><tr><th>Comparación (A vs. B)</th><th>A gana</th><th>Empate</th><th>B gana</th><th>Diferencia media A−B</th><th>IC 95% aproximado</th><th>Lectura</th></tr></thead>
+      <tbody>${comparisonRows}</tbody>
+    </table></div>
+    <p class="field-hint">Intervalos estimados con 2,000 remuestreos bootstrap por bloques contiguos de 7 sorteos y semilla fija. Si el intervalo incluye cero, no hay evidencia de una ventaja consistente en este histórico. Es una estimación aproximada, no una garantía predictiva.</p>
     <h3 class="distribution-title">Desglose por trimestre</h3>
     <p class="field-hint">Media de aciertos por jugada. Debajo de cada media aparece el porcentaje de jugadas con cuatro o más aciertos.</p>
     <div class="table-scroll"><table class="backtest-table breakdown-table">

@@ -22,6 +22,8 @@ function renderBacktest() {
     return;
   }
   const average = value => value.toFixed(3);
+  const pendingSecondary = state.draws.filter(draw => draw.verification?.status === "primary_only_pending_secondary").length;
+  const secondaryMatched = state.draws.filter(draw => draw.verification?.status === "secondary_match").length;
   const rows = summary.strategies.map(strategy => `
     <tr>
       <th scope="row">${escapeHtml(strategy.title)}</th>
@@ -52,7 +54,7 @@ function renderBacktest() {
       <thead><tr><th>Aciertos</th>${summary.strategies.map(strategy => `<th>${escapeHtml(strategy.title)}</th>`).join("")}</tr></thead>
       <tbody>${distributionRows}</tbody>
     </table></div>
-    <p class="field-hint">La referencia aleatoria es el promedio esperado de una jugada aleatoria de 10 números: 2.50 aciertos en universo 80 y aproximadamente 2.38 en universo 84, ponderado por los sorteos evaluados. No es una predicción ni una garantía.</p>
+    <p class="field-hint">Verificación de las fuentes: ${secondaryMatched} sorteos contrastados con una segunda fuente y ${pendingSecondary} pendientes de ese contraste. La referencia aleatoria es el promedio esperado de una jugada aleatoria de 10 números: 2.50 aciertos en universo 80 y aproximadamente 2.38 en universo 84, ponderado por los sorteos evaluados. No es una predicción ni una garantía.</p>
   `;
 }
 

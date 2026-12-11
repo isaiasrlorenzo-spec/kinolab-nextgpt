@@ -39,12 +39,12 @@ function chooseDiverse(scores, count, offset = 0) {
   return selected.sort((a, b) => a - b);
 }
 
-export function generateExperimentalPlays(draws) {
+export function generateExperimentalPlays(draws, targetUniverse = null) {
   if (!Array.isArray(draws) || draws.length < 12) {
     throw new Error("Se necesitan al menos 12 sorteos válidos para generar el primer experimento.");
   }
   const ordered = [...draws].sort((a, b) => a.date.localeCompare(b.date));
-  const universe = Number(ordered.at(-1).universe);
+  const universe = Number(targetUniverse ?? ordered.at(-1).universe);
   if (![80, 84].includes(universe)) throw new Error("No se pudo determinar el universo del sorteo más reciente.");
   const modes = [
     { title: "Frecuencia reciente", method: "Ventana de 20 sorteos", window: 20, recency: false, frequencyWeight: 1, recencyWeight: 0 },

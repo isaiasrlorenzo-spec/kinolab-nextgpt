@@ -47,3 +47,20 @@
 .hit-summary strong{font-size:20px;color:#167b61}
 .hit-summary span{font-size:11px;color:#718096}
 @media(max-width:720px){.comparison-toolbar{grid-template-columns:1fr;gap:10px}}
+
+/* KinoLab Next · evaluación histórica walk-forward */
+.backtest-panel{margin-top:14px}
+.backtest-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.backtest-meta>div{background:#f5f8fb;border:1px solid var(--line);border-radius:9px;padding:12px}
+.backtest-meta span,.backtest-meta strong{display:block}
+.backtest-meta span{font-size:10px;color:var(--muted);line-height:1.4}
+.backtest-meta strong{font-size:20px;margin-top:6px}
+.table-scroll{width:100%;overflow-x:auto;margin-top:10px}
+.backtest-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
+.backtest-table th,.backtest-table td{padding:10px 9px;border-bottom:1px solid var(--line);text-align:right}
+.backtest-table thead th{color:#68778b;background:#f7f9fb;font-size:10px}
+.backtest-table th:first-child,.backtest-table td:first-child{text-align:left}
+.backtest-table tbody th{font-weight:650}
+.distribution-title{margin-top:22px}
+.distribution-table th:not(:first-child){min-width:125px}
+@media(max-width:720px){.backtest-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.backtest-panel{padding:13px}.backtest-table th,.backtest-table td{padding:9px 7px}}

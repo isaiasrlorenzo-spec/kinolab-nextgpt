@@ -39,3 +39,29 @@ test("returns no evaluations when fewer than 13 draws are available", () => {
   assert.equal(result.evaluatedDraws, 0);
   assert.equal(result.strategies.length, 0);
 });
+
+
+test("paired comparison counts wins, ties, losses and produces deterministic block intervals", async () => {
+  const { compareHistoricalStrategies } = await import("../src/backtest.js");
+  const observations = Array.from({ length: 35 }, (_, index) => ({
+    hitsByStrategy: { A: 4 + (index % 3 === 0 ? 1 : 0), B: 4, C: 3 }
+  }));
+  const options = { blockLength: 7, repetitions: 300, seed: 12345 };
+  const first = compareHistoricalStrategies(observations, ["A", "B", "C"], options);
+  const ab = first.pairs.find(pair => pair.strategyA === "A" && pair.strategyB === "B");
+  assert.equal(ab.wins, 12);
+  assert.equal(ab.ties, 23);
+  assert.equal(ab.losses, 0);
+  assert.equal(ab.sampleSize, 35);
+  assert.ok(ab.interval.lower <= ab.interval.upper);
+  const second = compareHistoricalStrategies(observations, ["A", "B", "C"], options);
+  assert.deepEqual(ab.interval, second.pairs[0].interval);
+});
+
+test("paired comparison omits confidence interval for small samples", async () => {
+  const { compareHistoricalStrategies } = await import("../src/backtest.js");
+  const observations = Array.from({ length: 10 }, () => ({ hitsByStrategy: { A: 3, B: 2 } }));
+  const result = compareHistoricalStrategies(observations, ["A", "B"]);
+  assert.equal(result.pairs[0].wins, 10);
+  assert.equal(result.pairs[0].interval, null);
+});

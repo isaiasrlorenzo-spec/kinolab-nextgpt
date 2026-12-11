@@ -37,6 +37,32 @@ function renderBacktest() {
   const distributionRows = Array.from({ length: 11 }, (_, hits) => `
     <tr><th scope="row">${hits}</th>${summary.strategies.map(strategy =>
       `<td>${strategy.distribution[hits]}</td>`).join("")}</tr>`).join("");
+
+  const quarterGroups = new Map();
+  for (const observation of summary.observations) {
+    const [year, month] = observation.date.split("-").map(Number);
+    const quarter = `T${Math.floor((month - 1) / 3) + 1} ${year}`;
+    if (!quarterGroups.has(quarter)) quarterGroups.set(quarter, []);
+    quarterGroups.get(quarter).push(observation);
+  }
+  const universeGroups = [80, 84].map(universe => [
+    `Universo ${universe}`,
+    summary.observations.filter(item => item.universe === universe)
+  ]).filter(([, entries]) => entries.length);
+
+  const breakdownTable = groups => groups.map(([label, entries]) => {
+    const expected = entries.reduce((sum, item) => sum + 200 / item.universe, 0) / entries.length;
+    const cells = summary.strategies.map(strategy => {
+      const hits = entries.map(item => item.hitsByStrategy[strategy.title]).filter(Number.isFinite);
+      const mean = hits.reduce((sum, value) => sum + value, 0) / hits.length;
+      const ge4 = hits.filter(value => value >= 4).length / hits.length * 100;
+      return `<td><strong>${average(mean)}</strong><small class="breakdown-sub">${ge4.toFixed(1)}% con ≥4</small></td>`;
+    }).join("");
+    return `<tr><th scope="row">${escapeHtml(label)}</th><td>${entries.length}</td><td>${average(expected)}</td>${cells}</tr>`;
+  }).join("");
+  const strategyHeaders = summary.strategies.map(strategy => `<th>${escapeHtml(strategy.title)}</th>`).join("");
+  const quarterRows = breakdownTable([...quarterGroups.entries()]);
+  const universeRows = breakdownTable(universeGroups);
   output.innerHTML = `
     <div class="backtest-meta">
       <div><span>Sorteos en histórico</span><strong>${summary.totalDraws}</strong></div>
@@ -48,6 +74,17 @@ function renderBacktest() {
     <div class="table-scroll"><table class="backtest-table">
       <thead><tr><th>Estrategia</th><th>Sorteos</th><th>Media / 10</th><th>≥3</th><th>≥4</th><th>≥5</th><th>Máx.</th></tr></thead>
       <tbody>${rows}</tbody>
+    </table></div>
+    <h3 class="distribution-title">Desglose por trimestre</h3>
+    <p class="field-hint">Media de aciertos por jugada. Debajo de cada media aparece el porcentaje de jugadas con cuatro o más aciertos.</p>
+    <div class="table-scroll"><table class="backtest-table breakdown-table">
+      <thead><tr><th>Período</th><th>Sorteos</th><th>Referencia aleatoria</th>${strategyHeaders}</tr></thead>
+      <tbody>${quarterRows}</tbody>
+    </table></div>
+    <h3 class="distribution-title">Desglose por universo</h3>
+    <div class="table-scroll"><table class="backtest-table breakdown-table">
+      <thead><tr><th>Universo</th><th>Sorteos</th><th>Referencia aleatoria</th>${strategyHeaders}</tr></thead>
+      <tbody>${universeRows}</tbody>
     </table></div>
     <h3 class="distribution-title">Distribución de aciertos por jugada</h3>
     <div class="table-scroll"><table class="backtest-table distribution-table">

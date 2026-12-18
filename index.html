@@ -17,6 +17,7 @@
         <a class="nav-link" href="#sorteos">◉ <span>Sorteos</span></a>
         <a class="nav-link" href="#laboratorio">⌘ <span>Laboratorio</span></a>
         <a class="nav-link" href="#estadisticas">▥ <span>Estadísticas</span></a>
+        <a class="nav-link" href="#aprendizaje">↗ <span>Aprendizaje</span></a>
         <a class="nav-link" href="#operaciones">⚙ <span>Operaciones</span></a>
       </nav>
       <div class="sidebar-note"><span class="status-dot"></span> Modo local · MVP</div>
@@ -137,13 +138,19 @@
           <article class="prediction-card prediction-empty"><span class="prediction-index">03</span><h3>Selección diversificada</h3><p>Se mostrará al generar el experimento.</p></article>
           <article class="prediction-card prediction-empty"><span class="prediction-index">04</span><h3>Frecuencia últimos 7 sorteos</h3><p>Estrategia experimental de frecuencia simple en los últimos 7 sorteos.</p></article>
         </div>
-        <div class="panel model-explanation"><h3>Cómo se construyen</h3><p>Las cuatro estrategias ponderan de manera diferente la frecuencia en ventanas históricas y el tiempo desde la última aparición. Cada jugada contiene 10 números únicos. La generación no altera el histórico ni aprende automáticamente todavía.</p></div>
+        <div class="panel model-explanation"><h3>Cómo se construyen</h3><p>Las cuatro estrategias ponderan de manera diferente la frecuencia en ventanas históricas y el tiempo desde la última aparición. Cada jugada contiene 10 números únicos. La generación conserva cada jugada; los microajustes validados solo afectan predicciones futuras.</p></div>
       </section>
 
       <section id="estadisticas" class="view section-spaced">
         <div class="section-heading"><div><p class="eyebrow">EVALUACIÓN CRONOLÓGICA</p><h2>Rendimiento histórico</h2><p>Comparación walk-forward de las cuatro estrategias con el histórico disponible.</p></div></div>
         <div class="notice neutral">La evaluación no usa el sorteo objetivo para construir la jugada. Las primeras 12 fechas sirven como entrenamiento y no se contabilizan como resultados evaluados.</div>
         <div id="backtestResults" class="panel backtest-panel"><div class="empty-state">Preparando evaluación histórica…</div></div>
+      </section>
+
+      <section id="aprendizaje" class="view section-spaced">
+        <div class="section-heading"><div><p class="eyebrow">APRENDIZAJE CONTROLADO</p><h2>Aprendizaje y microajustes</h2><p>El sistema compara ajustes pequeños contra el modelo base usando validación cronológica separada.</p></div></div>
+        <div class="notice neutral">El aprendizaje no predice resultados aleatorios ni garantiza más aciertos. Solo conserva un microajuste cuando supera al modelo base en una muestra de validación que no se usó para elegirlo. Las predicciones ya generadas permanecen congeladas.</div>
+        <div id="learningResults" class="panel learning-panel"><div class="empty-state">Analizando el histórico para evaluar si existe evidencia suficiente.</div></div>
       </section>
 
       <section id="operaciones" class="view section-spaced">

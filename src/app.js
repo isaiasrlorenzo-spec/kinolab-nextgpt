@@ -120,7 +120,7 @@ function render() {
   $("#integrityState").textContent = "Correcta";
   $("#predictionDrawCount").textContent = String(draws.length);
   $("#predictionUniverse").textContent = draws[0]?.universe ?? "—";
-  $("#generatePredictions").disabled = draws.length < 13;
+  $("#generatePredictions").disabled = draws.length < 12;
   const comparisonSelect = $("#comparisonDraw");
   const previousSelection = comparisonSelect.value;
   comparisonSelect.innerHTML = draws.map(draw =>

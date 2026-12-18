@@ -13,9 +13,10 @@ let learningReport = analyzeLearning(state.draws);
 function recordLearningUpdate() {
   learningReport = analyzeLearning(state.draws);
   const latestDate = [...state.draws].sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.date;
-  if (!latestDate || state.learningHistory.at(-1)?.date === latestDate) return;
+  if (!latestDate || (state.learningHistory.at(-1)?.date === latestDate && state.learningHistory.at(-1)?.drawCount === state.draws.length)) return;
   state = { ...state, learningHistory: [...state.learningHistory, {
     date: latestDate,
+    drawCount: state.draws.length,
     status: learningReport.status,
     reason: learningReport.reason,
     delta: learningReport.delta || 0,

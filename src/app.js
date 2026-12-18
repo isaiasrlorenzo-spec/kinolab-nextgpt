@@ -182,8 +182,7 @@ $("#drawForm").addEventListener("submit", event => {
       validation: "valid"
     };
     validateDraw(record, state.draws);
-    state = resolvePendingPredictions(state, record);
-    state = { ...state, draws: [...state.draws, record] };
+    state = incorporateDraws(state, [record]);
     saveState(state);
     message.className = "form-message success";
     message.textContent = "Sorteo validado y guardado en este navegador.";
@@ -259,16 +258,53 @@ function renderPredictionResults(plays, targetDraw, trainingCount) {
   message.textContent = "Comparación del " + dateLabel + ": las jugadas se calcularon usando únicamente los " + trainingCount + " sorteos anteriores. Los números verdes son coincidencias.";
 }
 
-function resolvePendingPredictions(currentState, resultDraw) {
-  const predictions = [...(currentState.predictions || [])];
-  const pending = predictions.filter(item => item.status === "pending" && item.baseDrawDate < resultDraw.date)
-    .sort((a, b) => a.baseDrawDate.localeCompare(b.baseDrawDate));
-  if (!pending.length) return currentState;
-  const prediction = pending[0];
-  const resultSet = new Set(resultDraw.numbers);
-  const hitsByStrategy = {};
-  for (const play of prediction.plays) hitsByStrategy[play.title] = play.numbers.filter(number => resultSet.has(number)).length;
-  return { ...currentState, predictions: predictions.map(item => item.id === prediction.id ? { ...item, status: "evaluated", targetDrawDate: resultDraw.date, resultNumbers: [...resultDraw.numbers], hitsByStrategy, evaluatedAt: new Date().toISOString() } : item) };
+/**
+ * Incorpora únicamente sorteos nuevos y resuelve cada predicción pendiente
+ * contra el primer resultado recién incorporado que sea posterior a su fecha base.
+ * Un mismo sorteo puede evaluar predicciones pendientes distintas; ninguna
+ * predicción se evalúa dos veces ni contra resultados que ya estaban guardados.
+ */
+function incorporateDraws(currentState, incomingDraws) {
+  const existingDates = new Set((currentState.draws || []).map(draw => draw.date));
+  const seenDates = new Set(existingDates);
+  const newDraws = [...(incomingDraws || [])]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .filter(draw => {
+      if (!draw?.date || seenDates.has(draw.date)) return false;
+      seenDates.add(draw.date);
+      return true;
+    });
+
+  if (!newDraws.length) return currentState;
+
+  const now = new Date().toISOString();
+  const predictions = (currentState.predictions || []).map(prediction => {
+    if (prediction.status !== "pending" || !prediction.baseDrawDate) return prediction;
+    const resultDraw = newDraws.find(draw => draw.date > prediction.baseDrawDate);
+    if (!resultDraw) return prediction;
+
+    const resultSet = new Set(resultDraw.numbers);
+    const hitsByStrategy = {};
+    for (const play of prediction.plays || []) {
+      hitsByStrategy[play.title] = (play.numbers || [])
+        .filter(number => resultSet.has(number)).length;
+    }
+    return {
+      ...prediction,
+      status: "evaluated",
+      targetDrawDate: resultDraw.date,
+      resultNumbers: [...resultDraw.numbers],
+      hitsByStrategy,
+      evaluatedAt: now
+    };
+  });
+
+  return {
+    ...currentState,
+    draws: [...(currentState.draws || []), ...newDraws]
+      .sort((a, b) => a.date.localeCompare(b.date)),
+    predictions
+  };
 }
 
 function renderFrozenPrediction(prediction) {
@@ -441,9 +477,8 @@ $("#confirmImport").addEventListener("click", () => {
   }));
   const importedCalendar = pendingImport.calendar;
   const importedOrdered = [...imported].sort((a, b) => a.date.localeCompare(b.date));
-  let nextState = state;
-  for (const record of importedOrdered) nextState = resolvePendingPredictions(nextState, record);
-  state = { ...nextState, draws: [...state.draws, ...imported], calendar: [...state.calendar, ...importedCalendar] };
+  const nextState = incorporateDraws(state, importedOrdered);
+  state = { ...nextState, calendar: [...state.calendar, ...importedCalendar] };
   saveState(state);
   pendingImport = null;
   $("#importPreview").className = "form-message success";
@@ -490,11 +525,8 @@ async function bootstrapHistoricalData() {
       recordedAt: now,
       validation: "valid"
     }));
-    state = {
-      ...state,
-      draws: importedDraws,
-      calendar: preview.calendarRecords
-    };
+    state = incorporateDraws(state, importedDraws);
+    state = { ...state, calendar: preview.calendarRecords };
     saveState(state);
     render();
     message.className = "form-message success";

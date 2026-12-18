@@ -35,7 +35,7 @@ export function loadState() {
     }
     return { ...parsed, calendar: Array.isArray(parsed.calendar) ? parsed.calendar : [], predictions: Array.isArray(parsed.predictions) ? parsed.predictions : [] };
   } catch {
-    return { schemaVersion: 1, draws: [], calendar: [] };
+    return { schemaVersion: 1, draws: [], calendar: [], predictions: [] };
   }
 }
 

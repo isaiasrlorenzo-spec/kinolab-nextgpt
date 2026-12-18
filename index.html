@@ -41,7 +41,7 @@
           <article class="metric-card"><span>Integridad local</span><strong class="metric-text" id="integrityState">Pendiente</strong><small>Validación del registro</small></article>
         </div>
         <section class="panel prediction-teaser">
-          <div class="prediction-teaser-copy"><p class="eyebrow">SIGUIENTE PASO</p><h3>Centro de predicciones</h3><p>Genera tres jugadas experimentales de 10 números a partir de los sorteos que hayas incorporado.</p></div>
+          <div class="prediction-teaser-copy"><p class="eyebrow">SIGUIENTE PASO</p><h3>Centro de predicciones</h3><p>Genera cuatro jugadas experimentales de 10 números a partir de los sorteos que hayas incorporado.</p></div>
           <a class="button primary" href="#laboratorio">Abrir laboratorio</a>
         </section>
         <div class="content-grid">
@@ -55,7 +55,7 @@
               <li><span class="model-icon">F</span><div><b>Frecuencia</b><small>Ventanas históricas</small></div><em>Planificado</em></li>
               <li><span class="model-icon">R</span><div><b>Recencia</b><small>Tiempo desde aparición</small></div><em>Planificado</em></li>
               <li><span class="model-icon">P</span><div><b>Parejas y grupos</b><small>Coocurrencias</small></div><em>Planificado</em></li>
-              <li><span class="model-icon">C</span><div><b>Modelo combinado</b><small>Tres jugadas de 10</small></div><em>Planificado</em></li>
+              <li><span class="model-icon">C</span><div><b>Frecuencia últimos 7 sorteos</b><small>Cuarta jugada experimental de 10</small></div><em>En evaluación</em></li>
             </ul>
           </section>
         </div>
@@ -124,7 +124,7 @@
         <div class="prediction-toolbar panel">
           <div><span class="field-hint">Sorteos disponibles para el cálculo</span><strong id="predictionDrawCount">0</strong></div>
           <div><span class="field-hint">Universo detectado</span><strong id="predictionUniverse">—</strong></div>
-          <button class="button primary" id="generatePredictions" type="button">Generar 3 jugadas</button>
+          <button class="button primary" id="generatePredictions" type="button">Generar 4 jugadas</button>
         </div>
         <div class="comparison-toolbar panel">
           <div><label for="comparisonDraw">Comparar las jugadas contra este sorteo</label><select id="comparisonDraw" aria-describedby="comparisonHint"></select></div>
@@ -135,12 +135,13 @@
           <article class="prediction-card prediction-empty"><span class="prediction-index">01</span><h3>Frecuencia reciente</h3><p>Se mostrará al generar el experimento.</p></article>
           <article class="prediction-card prediction-empty"><span class="prediction-index">02</span><h3>Frecuencia + recencia</h3><p>Se mostrará al generar el experimento.</p></article>
           <article class="prediction-card prediction-empty"><span class="prediction-index">03</span><h3>Selección diversificada</h3><p>Se mostrará al generar el experimento.</p></article>
+          <article class="prediction-card prediction-empty"><span class="prediction-index">04</span><h3>Frecuencia últimos 7 sorteos</h3><p>Estrategia experimental de frecuencia simple en los últimos 7 sorteos.</p></article>
         </div>
-        <div class="panel model-explanation"><h3>Cómo se construyen</h3><p>Las tres variantes ponderan de manera diferente la frecuencia en ventanas históricas y el tiempo desde la última aparición. Cada jugada contiene 10 números únicos. La generación no altera el histórico ni aprende automáticamente todavía.</p></div>
+        <div class="panel model-explanation"><h3>Cómo se construyen</h3><p>Las cuatro estrategias ponderan de manera diferente la frecuencia en ventanas históricas y el tiempo desde la última aparición. Cada jugada contiene 10 números únicos. La generación no altera el histórico ni aprende automáticamente todavía.</p></div>
       </section>
 
       <section id="estadisticas" class="view section-spaced">
-        <div class="section-heading"><div><p class="eyebrow">EVALUACIÓN CRONOLÓGICA</p><h2>Rendimiento histórico</h2><p>Comparación walk-forward de las tres estrategias con el histórico disponible.</p></div></div>
+        <div class="section-heading"><div><p class="eyebrow">EVALUACIÓN CRONOLÓGICA</p><h2>Rendimiento histórico</h2><p>Comparación walk-forward de las cuatro estrategias con el histórico disponible.</p></div></div>
         <div class="notice neutral">La evaluación no usa el sorteo objetivo para construir la jugada. Las primeras 12 fechas sirven como entrenamiento y no se contabilizan como resultados evaluados.</div>
         <div id="backtestResults" class="panel backtest-panel"><div class="empty-state">Preparando evaluación histórica…</div></div>
       </section>

@@ -24,6 +24,10 @@ function recordLearningUpdate() {
     config: { ...learningReport.config }
   }].slice(-100) };
 }
+if (state.draws.length && !state.learningHistory.length) {
+  recordLearningUpdate();
+  saveState(state);
+}
 const $ = selector => document.querySelector(selector);
 const dateInput = $("#drawDate");
 const today = new Date();

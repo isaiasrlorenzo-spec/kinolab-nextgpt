@@ -52,7 +52,7 @@ export function analyzeLearning(draws, baseConfig = BASE_LEARNING_CONFIG) {
   if (tuningCount < MIN_TUNING || validationCount < MIN_VALIDATION) {
     return {
       status: "insufficient",
-      reason: "Se necesitan al menos 32 sorteos válidos para separar entrenamiento y validación.",
+      reason: "Se necesitan al menos 39 sorteos válidos para separar entrenamiento y validación.",
       evaluatedDraws: eligibleCount,
       tuningDraws: tuningCount,
       validationDraws: validationCount,

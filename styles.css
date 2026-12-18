@@ -66,3 +66,18 @@
 @media(max-width:720px){.backtest-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.backtest-panel{padding:13px}.backtest-table th,.backtest-table td{padding:9px 7px}}
 
 .comparison-stats-table{min-width:850px}.comparison-stats-table tbody th small{display:inline-block;color:#718096;font-weight:500;margin-top:3px}.comparison-stats-table td strong{font-variant-numeric:tabular-nums}
+
+/* Panel de aprendizaje controlado */
+.learning-panel{margin-top:14px}
+.learning-status{display:flex;align-items:flex-start;gap:12px;padding:12px 0 18px;border-bottom:1px solid var(--line)}
+.learning-indicator{width:11px;height:11px;border-radius:50%;background:#a0aab8;margin-top:4px;flex:none}
+.learning-indicator.is-adjusted{background:#167b61;box-shadow:0 0 0 4px #e3f3ec}
+.learning-status strong{font-size:14px}
+.learning-status p{font-size:12px;color:var(--muted);margin:5px 0 0;line-height:1.5}
+.learning-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.learning-metrics>div{background:#f5f8fb;border:1px solid var(--line);border-radius:9px;padding:12px}
+.learning-metrics span,.learning-metrics strong{display:block}
+.learning-metrics span{font-size:10px;color:var(--muted);line-height:1.4}
+.learning-metrics strong{font-size:20px;margin-top:6px}
+.learning-table{min-width:560px}
+@media(max-width:720px){.learning-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}

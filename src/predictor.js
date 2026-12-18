@@ -37,7 +37,7 @@ function chooseDiverse(scores, count, offset = 0) {
   return selected.sort((a, b) => a - b);
 }
 
-export function generateExperimentalPlays(draws, targetUniverse = null) {
+export function generateExperimentalPlays(draws, targetUniverse = null, adaptiveConfig = null) {
   if (!Array.isArray(draws) || draws.length < 12) {
     throw new Error("Se necesitan al menos 12 sorteos válidos para generar el primer experimento.");
   }
@@ -46,8 +46,8 @@ export function generateExperimentalPlays(draws, targetUniverse = null) {
   if (![80, 84].includes(universe)) throw new Error("No se pudo determinar el universo del sorteo más reciente.");
   const modes = [
     { title: "Frecuencia reciente", method: "Ventana de 20 sorteos", window: 20, recency: false, frequencyWeight: 1, recencyWeight: 0 },
-    { title: "Frecuencia + recencia", method: "Ventana de 50 sorteos", window: 50, recency: true, frequencyWeight: 0.8, recencyWeight: 5 },
-    { title: "Selección diversificada", method: "Ventana de hasta 100 sorteos", window: 100, recency: true, frequencyWeight: 0.65, recencyWeight: 3 },
+    { title: "Frecuencia + recencia", method: "Ventana de 50 sorteos", window: 50, recency: true, frequencyWeight: 0.8, recencyWeight: Number(adaptiveConfig?.frequencyRecencyWeight ?? 5) },
+    { title: "Selección diversificada", method: "Ventana de hasta 100 sorteos", window: 100, recency: true, frequencyWeight: 0.65, recencyWeight: Number(adaptiveConfig?.diversifiedRecencyWeight ?? 3) },
     { title: "Frecuencia últimos 7 sorteos", method: "Ventana experimental de 7 sorteos", window: 7, recency: false, frequencyWeight: 1, recencyWeight: 0 }
   ];
   return modes.map((mode, index) => ({

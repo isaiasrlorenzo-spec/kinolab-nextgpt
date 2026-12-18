@@ -45,7 +45,8 @@ export function saveState(state) {
     updatedAt: new Date().toISOString(),
     draws: state.draws,
     calendar: Array.isArray(state.calendar) ? state.calendar : [],
-    predictions: Array.isArray(state.predictions) ? state.predictions : []
+    predictions: Array.isArray(state.predictions) ? state.predictions : [],
+    learningHistory: Array.isArray(state.learningHistory) ? state.learningHistory : []
   }));
 }
 

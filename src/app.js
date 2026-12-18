@@ -4,9 +4,26 @@ import { CALENDAR_STATUSES, validateCalendarEntry } from "./calendar.js";
 import { generateExperimentalPlays } from "./predictor.js";
 import { evaluateHistoricalStrategies, compareHistoricalStrategies } from "./backtest.js";
 import { incorporateDraws } from "./predictions.js";
+import { analyzeLearning } from "./learning.js";
 
 let state = loadState();
-state = { ...state, calendar: Array.isArray(state.calendar) ? state.calendar : [], predictions: Array.isArray(state.predictions) ? state.predictions : [] };
+state = { ...state, calendar: Array.isArray(state.calendar) ? state.calendar : [], predictions: Array.isArray(state.predictions) ? state.predictions : [], learningHistory: Array.isArray(state.learningHistory) ? state.learningHistory : [] };
+let learningReport = analyzeLearning(state.draws);
+
+function recordLearningUpdate() {
+  learningReport = analyzeLearning(state.draws);
+  const latestDate = [...state.draws].sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.date;
+  if (!latestDate || state.learningHistory.at(-1)?.date === latestDate) return;
+  state = { ...state, learningHistory: [...state.learningHistory, {
+    date: latestDate,
+    status: learningReport.status,
+    reason: learningReport.reason,
+    delta: learningReport.delta || 0,
+    wins: learningReport.wins || 0,
+    losses: learningReport.losses || 0,
+    config: { ...learningReport.config }
+  }].slice(-100) };
+}
 const $ = selector => document.querySelector(selector);
 const dateInput = $("#drawDate");
 const today = new Date();
@@ -112,6 +129,39 @@ function renderBacktest() {
   `;
 }
 
+
+function renderLearning() {
+  const output = $("#learningResults");
+  const report = learningReport;
+  const history = [...state.learningHistory].slice(-8).reverse();
+  const pct = value => (value >= 0 ? "+" : "") + (value * 100).toFixed(1) + "%";
+  const status = report.status === "adjusted" ? "Microajuste validado y activo"
+    : report.status === "insufficient" ? "Muestra todavía insuficiente"
+    : "Se conserva el modelo base";
+  const historyRows = history.map(item => `<tr><td>${escapeHtml(item.date)}</td><td>${item.status === "adjusted" ? "Ajuste validado" : "Modelo base"}</td><td>${pct(item.delta || 0)}</td><td>${Number(item.config?.frequencyRecencyWeight ?? 5).toFixed(3)}</td><td>${Number(item.config?.diversifiedRecencyWeight ?? 3).toFixed(3)}</td></tr>`).join("");
+  output.innerHTML = `
+    <div class="learning-status"><span class="learning-indicator ${report.status === "adjusted" ? "is-adjusted" : ""}"></span><div><strong>${status}</strong><p>${escapeHtml(report.reason)}</p></div></div>
+    <div class="learning-metrics">
+      <div><span>Evaluaciones walk-forward</span><strong>${report.evaluatedDraws}</strong></div>
+      <div><span>Muestra de ajuste</span><strong>${report.tuningDraws}</strong></div>
+      <div><span>Validación independiente</span><strong>${report.validationDraws}</strong></div>
+      <div><span>Diferencia validada</span><strong>${report.validationDraws ? pct(report.delta || 0) : "—"}</strong></div>
+    </div>
+    <h3 class="distribution-title">Parámetros de recencia</h3>
+    <div class="table-scroll"><table class="backtest-table learning-table">
+      <thead><tr><th>Parámetro</th><th>Base</th><th>Aplicado</th></tr></thead>
+      <tbody>
+        <tr><th>Frecuencia + recencia</th><td>5.000</td><td>${Number(report.config.frequencyRecencyWeight).toFixed(3)}</td></tr>
+        <tr><th>Selección diversificada</th><td>3.000</td><td>${Number(report.config.diversifiedRecencyWeight).toFixed(3)}</td></tr>
+      </tbody>
+    </table></div>
+    ${report.validationDraws ? `<p class="field-hint">En validación: media base ${report.baselineAverage.toFixed(3)} frente a ${report.candidateAverage.toFixed(3)} aciertos combinados por sorteo; el candidato ganó ${report.wins} y perdió ${report.losses} comparaciones.</p>` : ""}
+    <h3 class="distribution-title">Registro de decisiones recientes</h3>
+    ${historyRows ? `<div class="table-scroll"><table class="backtest-table learning-table"><thead><tr><th>Histórico hasta</th><th>Decisión</th><th>Diferencia</th><th>Peso recencia</th><th>Peso diversificado</th></tr></thead><tbody>${historyRows}</tbody></table></div>` : '<div class="empty-state">El registro se actualizará cuando se incorporen nuevos sorteos.</div>'}
+    <p class="field-hint">Regla de seguridad: se prueban cambios de ±3% en un solo parámetro. El sistema exige al menos 8 sorteos de validación, una mejora media mínima de 0.10 aciertos combinados y más victorias que derrotas. Si no se cumple todo, vuelve al modelo base. Los ajustes no se acumulan indefinidamente.</p>
+  `;
+}
+
 function render() {
   const draws = [...state.draws].sort((a, b) => b.date.localeCompare(a.date));
   $("#drawCount").textContent = String(draws.length);
@@ -144,6 +194,7 @@ function render() {
     `<article class="history-item"><header><span>${new Date(entry.date + "T12:00:00").toLocaleDateString("es-DO")}</span><span>${labels[entry.status] || entry.status}</span></header><p>${escapeHtml(entry.note || "Sin nota")}${entry.source ? "<br>Fuente: " + escapeHtml(entry.source) : ""}</p></article>`
   ).join("") : '<div class="empty-state">Todavía no hay fechas clasificadas.</div>';
   renderBacktest();
+  renderLearning();
   renderLatestPrediction();
 }
 
@@ -184,6 +235,7 @@ $("#drawForm").addEventListener("submit", event => {
     };
     validateDraw(record, state.draws);
     state = incorporateDraws(state, [record]);
+    recordLearningUpdate();
     saveState(state);
     message.className = "form-message success";
     message.textContent = "Sorteo validado y guardado en este navegador.";
@@ -285,7 +337,7 @@ function renderFrozenPrediction(prediction) {
     message.textContent = "Predicción congelada después del sorteo base " + baseLabel + " y evaluada contra el resultado del " + resultLabel + ". Los números verdes son aciertos reales; la jugada original se conservó sin regenerarla.";
   } else {
     message.className = "form-message";
-    message.textContent = "Predicción pendiente para el próximo sorteo, generada con el histórico disponible hasta el " + baseLabel + ". No se compara con resultados anteriores y no muestra aciertos hasta registrar el siguiente sorteo.";
+    message.textContent = "Predicción pendiente para el próximo sorteo, generada con el histórico disponible hasta el " + baseLabel + ". No se compara con resultados anteriores y no muestra aciertos hasta registrar el siguiente sorteo." + (prediction.learning?.status === "adjusted" ? " Se aplicó un microajuste validado." : " Se utilizó el modelo base.");
   }
 }
 
@@ -300,8 +352,9 @@ function generateNextPrediction() {
   if (ordered.length < 12) { message.className = "form-message error"; message.textContent = "Se necesitan al menos 12 sorteos anteriores para generar las cuatro jugadas."; return; }
   const baseDraw = ordered[ordered.length - 1];
   try {
-    const plays = generateExperimentalPlays(ordered, baseDraw.universe);
-    const prediction = { id: crypto.randomUUID(), status: "pending", baseDrawDate: baseDraw.date, targetDrawDate: null, createdAt: new Date().toISOString(), trainingCount: ordered.length, universe: baseDraw.universe, plays: plays.map(play => ({ ...play, numbers: [...play.numbers] })) };
+    learningReport = analyzeLearning(ordered);
+    const plays = generateExperimentalPlays(ordered, baseDraw.universe, learningReport.config);
+    const prediction = { id: crypto.randomUUID(), status: "pending", baseDrawDate: baseDraw.date, targetDrawDate: null, createdAt: new Date().toISOString(), trainingCount: ordered.length, universe: baseDraw.universe, learning: { status: learningReport.status, reason: learningReport.reason, config: { ...learningReport.config }, validationDelta: learningReport.delta || 0 }, plays: plays.map(play => ({ ...play, numbers: [...play.numbers] })) };
     state = { ...state, predictions: [...(state.predictions || []).filter(item => item.status !== "pending"), prediction] };
     saveState(state);
     renderFrozenPrediction(prediction);
@@ -431,6 +484,7 @@ $("#confirmImport").addEventListener("click", () => {
   const importedOrdered = [...imported].sort((a, b) => a.date.localeCompare(b.date));
   const nextState = incorporateDraws(state, importedOrdered);
   state = { ...nextState, calendar: [...state.calendar, ...importedCalendar] };
+  recordLearningUpdate();
   saveState(state);
   pendingImport = null;
   $("#importPreview").className = "form-message success";
@@ -479,6 +533,7 @@ async function bootstrapHistoricalData() {
     }));
     state = incorporateDraws(state, importedDraws);
     state = { ...state, calendar: preview.calendarRecords };
+    recordLearningUpdate();
     saveState(state);
     render();
     message.className = "form-message success";

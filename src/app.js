@@ -5,7 +5,7 @@ import { generateExperimentalPlays } from "./predictor.js";
 import { evaluateHistoricalStrategies, compareHistoricalStrategies } from "./backtest.js";
 
 let state = loadState();
-state = { ...state, calendar: Array.isArray(state.calendar) ? state.calendar : [] };
+state = { ...state, calendar: Array.isArray(state.calendar) ? state.calendar : [], predictions: Array.isArray(state.predictions) ? state.predictions : [] };
 const $ = selector => document.querySelector(selector);
 const dateInput = $("#drawDate");
 const today = new Date();
@@ -143,7 +143,7 @@ function render() {
     `<article class="history-item"><header><span>${new Date(entry.date + "T12:00:00").toLocaleDateString("es-DO")}</span><span>${labels[entry.status] || entry.status}</span></header><p>${escapeHtml(entry.note || "Sin nota")}${entry.source ? "<br>Fuente: " + escapeHtml(entry.source) : ""}</p></article>`
   ).join("") : '<div class="empty-state">Todavía no hay fechas clasificadas.</div>';
   renderBacktest();
-  if (state.draws.length >= 13 && $("#comparisonDraw").value) generateAndCompare();
+  renderLatestPrediction();
 }
 
 function drawCard(draw) {
@@ -182,6 +182,7 @@ $("#drawForm").addEventListener("submit", event => {
       validation: "valid"
     };
     validateDraw(record, state.draws);
+    state = resolvePendingPredictions(state, record);
     state = { ...state, draws: [...state.draws, record] };
     saveState(state);
     message.className = "form-message success";
@@ -258,6 +259,66 @@ function renderPredictionResults(plays, targetDraw, trainingCount) {
   message.textContent = "Comparación del " + dateLabel + ": las jugadas se calcularon usando únicamente los " + trainingCount + " sorteos anteriores. Los números verdes son coincidencias.";
 }
 
+function resolvePendingPredictions(currentState, resultDraw) {
+  const predictions = [...(currentState.predictions || [])];
+  const pending = predictions.filter(item => item.status === "pending" && item.baseDrawDate < resultDraw.date)
+    .sort((a, b) => a.baseDrawDate.localeCompare(b.baseDrawDate));
+  if (!pending.length) return currentState;
+  const prediction = pending[0];
+  const resultSet = new Set(resultDraw.numbers);
+  const hitsByStrategy = {};
+  for (const play of prediction.plays) hitsByStrategy[play.title] = play.numbers.filter(number => resultSet.has(number)).length;
+  return { ...currentState, predictions: predictions.map(item => item.id === prediction.id ? { ...item, status: "evaluated", targetDrawDate: resultDraw.date, resultNumbers: [...resultDraw.numbers], hitsByStrategy, evaluatedAt: new Date().toISOString() } : item) };
+}
+
+function renderFrozenPrediction(prediction) {
+  const output = $("#predictionResults");
+  const message = $("#predictionMessage");
+  if (!prediction) {
+    output.innerHTML = '<div class="prediction-card prediction-empty">Todavía no hay una predicción guardada. Genera las cuatro jugadas para el próximo sorteo.</div>';
+    message.className = "form-message";
+    message.textContent = state.draws.length < 12 ? "Se necesitan al menos 12 sorteos históricos para generar las cuatro estrategias." : "Las predicciones nuevas quedarán pendientes hasta que se registre el próximo resultado.";
+    return;
+  }
+  const evaluated = prediction.status === "evaluated";
+  const resultSet = new Set(evaluated ? (prediction.resultNumbers || []) : []);
+  output.innerHTML = prediction.plays.map((play, index) => {
+    const hits = evaluated ? play.numbers.filter(number => resultSet.has(number)) : [];
+    const balls = play.numbers.map(number => {
+      const matched = evaluated && resultSet.has(number);
+      return '<span class="prediction-ball' + (matched ? " is-hit" : "") + '"' + (matched ? ' title="Acierto confirmado"' : "") + '>' + String(number).padStart(2, "0") + '</span>';
+    }).join("");
+    return '<article class="prediction-card"><div class="prediction-card-head"><span class="prediction-index">0' + (index + 1) + '</span><span class="prediction-method">' + escapeHtml(play.method) + '</span></div><h3>' + escapeHtml(play.title) + '</h3><div class="prediction-balls">' + balls + '</div><div class="hit-summary"><strong>' + (evaluated ? hits.length + "/10" : "Pendiente") + '</strong><span>' + (evaluated ? "aciertos en el sorteo evaluado" : "sin comparar todavía") + '</span></div><p>' + escapeHtml(play.description) + '</p></article>';
+  }).join("");
+  const baseLabel = new Date(prediction.baseDrawDate + "T12:00:00").toLocaleDateString("es-DO");
+  if (evaluated) {
+    const resultLabel = new Date(prediction.targetDrawDate + "T12:00:00").toLocaleDateString("es-DO");
+    message.className = "form-message success";
+    message.textContent = "Predicción congelada después del sorteo base " + baseLabel + " y evaluada contra el resultado del " + resultLabel + ". Los números verdes son aciertos reales; la jugada original se conservó sin regenerarla.";
+  } else {
+    message.className = "form-message";
+    message.textContent = "Predicción pendiente para el próximo sorteo, generada con el histórico disponible hasta el " + baseLabel + ". No se compara con resultados anteriores y no muestra aciertos hasta registrar el siguiente sorteo.";
+  }
+}
+
+function renderLatestPrediction() {
+  const latest = [...(state.predictions || [])].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))[0];
+  renderFrozenPrediction(latest || null);
+}
+
+function generateNextPrediction() {
+  const message = $("#predictionMessage");
+  const ordered = [...state.draws].sort((a, b) => a.date.localeCompare(b.date));
+  if (ordered.length < 12) { message.className = "form-message error"; message.textContent = "Se necesitan al menos 12 sorteos anteriores para generar las cuatro jugadas."; return; }
+  const baseDraw = ordered[ordered.length - 1];
+  try {
+    const plays = generateExperimentalPlays(ordered, baseDraw.universe);
+    const prediction = { id: crypto.randomUUID(), status: "pending", baseDrawDate: baseDraw.date, targetDrawDate: null, createdAt: new Date().toISOString(), trainingCount: ordered.length, universe: baseDraw.universe, plays: plays.map(play => ({ ...play, numbers: [...play.numbers] })) };
+    state = { ...state, predictions: [...(state.predictions || []).filter(item => item.status !== "pending"), prediction] };
+    saveState(state);
+    renderFrozenPrediction(prediction);
+  } catch (error) { message.className = "form-message error"; message.textContent = error.message || "No se pudieron generar las predicciones."; }
+}
 function generateAndCompare() {
   const message = $("#predictionMessage");
   const selectedDate = $("#comparisonDraw").value;
@@ -281,7 +342,7 @@ function generateAndCompare() {
   }
 }
 
-$("#generatePredictions").addEventListener("click", generateAndCompare);
+$("#generatePredictions").addEventListener("click", generateNextPrediction);
 $("#comparisonDraw").addEventListener("change", generateAndCompare);
 let pendingImport = null;
 
@@ -379,7 +440,10 @@ $("#confirmImport").addEventListener("click", () => {
     validation: "valid"
   }));
   const importedCalendar = pendingImport.calendar;
-  state = { ...state, draws: [...state.draws, ...imported], calendar: [...state.calendar, ...importedCalendar] };
+  const importedOrdered = [...imported].sort((a, b) => a.date.localeCompare(b.date));
+  let nextState = state;
+  for (const record of importedOrdered) nextState = resolvePendingPredictions(nextState, record);
+  state = { ...nextState, draws: [...state.draws, ...imported], calendar: [...state.calendar, ...importedCalendar] };
   saveState(state);
   pendingImport = null;
   $("#importPreview").className = "form-message success";
@@ -393,7 +457,7 @@ $("#confirmImport").addEventListener("click", () => {
 });
 
 $("#exportJson").addEventListener("click", () => {
-  const payload = JSON.stringify({ app: "KinoLab Next", schemaVersion: 1, exportedAt: new Date().toISOString(), draws: state.draws, calendar: state.calendar }, null, 2);
+  const payload = JSON.stringify({ app: "KinoLab Next", schemaVersion: 1, exportedAt: new Date().toISOString(), draws: state.draws, calendar: state.calendar, predictions: state.predictions || [] }, null, 2);
   const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
   const link = document.createElement("a");
   link.href = url;

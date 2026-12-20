@@ -1,0 +1,110 @@
+{
+  "app": "KinoLab Next",
+  "schemaVersion": 1,
+  "kind": "historical-coverage-control",
+  "period": {
+    "from": "2025-12-06",
+    "to": "2026-12-06"
+  },
+  "calendarDays": 366,
+  "assumedNoDrawDates": [
+    "2025-12-24",
+    "2025-12-25",
+    "2025-12-31",
+    "2026-01-01",
+    "2026-04-02",
+    "2026-04-03",
+    "2026-08-20",
+    "2026-08-21"
+  ],
+  "expectedDraws": 358,
+  "collectedDraws": 358,
+  "remainingExpectedDraws": 0,
+  "status": "complete_primary_source_pending_secondary_verification",
+  "monthTargets": [
+    {
+      "period": "2025-12-06/2025-12-31",
+      "expectedDraws": 23,
+      "collectedDraws": 23
+    },
+    {
+      "period": "2026-01",
+      "expectedDraws": 30,
+      "collectedDraws": 30
+    },
+    {
+      "period": "2026-02",
+      "expectedDraws": 28,
+      "collectedDraws": 28
+    },
+    {
+      "period": "2026-03",
+      "expectedDraws": 31,
+      "collectedDraws": 31
+    },
+    {
+      "period": "2026-04",
+      "expectedDraws": 28,
+      "collectedDraws": 28
+    },
+    {
+      "period": "2026-05",
+      "expectedDraws": 31,
+      "collectedDraws": 31
+    },
+    {
+      "period": "2026-06",
+      "expectedDraws": 30,
+      "collectedDraws": 30
+    },
+    {
+      "period": "2026-07",
+      "expectedDraws": 31,
+      "collectedDraws": 31
+    },
+    {
+      "period": "2026-08",
+      "expectedDraws": 29,
+      "collectedDraws": 29
+    },
+    {
+      "period": "2026-09",
+      "expectedDraws": 30,
+      "collectedDraws": 30
+    },
+    {
+      "period": "2026-10",
+      "expectedDraws": 31,
+      "collectedDraws": 31
+    },
+    {
+      "period": "2026-11",
+      "expectedDraws": 30,
+      "collectedDraws": 30
+    },
+    {
+      "period": "2026-12-01/2026-12-06",
+      "expectedDraws": 6,
+      "collectedDraws": 6
+    }
+  ],
+  "note": "Objetivo de cobertura basado en 366 días y ocho fechas clasificadas provisionalmente como no_draw_assumed. No completar fechas con números inventados.",
+  "universeSchedule": [
+    {
+      "from": "2025-12-06",
+      "to": "2026-09-14",
+      "universe": 80,
+      "source": "RDLotto; resultados publicados hasta 14/09/2026 sin números superiores a 80"
+    },
+    {
+      "from": "2026-09-15",
+      "to": "2026-12-06",
+      "universe": 84,
+      "source": "RDLotto; primer resultado con número 84 el 15/09/2026"
+    }
+  ],
+  "calendarEntries": 8,
+  "secondaryMatches": 4,
+  "pendingSecondary": 354,
+  "coverageComplete": true
+}

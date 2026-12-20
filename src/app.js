@@ -139,18 +139,18 @@ function renderLearning() {
   const output = $("#learningResults");
   const report = learningReport;
   const history = [...state.learningHistory].slice(-8).reverse();
-  const pct = value => (value >= 0 ? "+" : "") + (value * 100).toFixed(1) + "%";
+  const formatHitsDelta = value => (value >= 0 ? "+" : "") + Number(value || 0).toFixed(3) + " aciertos";
   const status = report.status === "adjusted" ? "Microajuste validado y activo"
     : report.status === "insufficient" ? "Muestra todavía insuficiente"
     : "Se conserva el modelo base";
-  const historyRows = history.map(item => `<tr><td>${escapeHtml(item.date)}</td><td>${item.status === "adjusted" ? "Ajuste validado" : "Modelo base"}</td><td>${pct(item.delta || 0)}</td><td>${Number(item.config?.frequencyRecencyWeight ?? 5).toFixed(3)}</td><td>${Number(item.config?.diversifiedRecencyWeight ?? 3).toFixed(3)}</td></tr>`).join("");
+  const historyRows = history.map(item => `<tr><td>${escapeHtml(item.date)}</td><td>${item.status === "adjusted" ? "Ajuste validado" : "Modelo base"}</td><td>${formatHitsDelta(item.delta)}</td><td>${Number(item.config?.frequencyRecencyWeight ?? 5).toFixed(3)}</td><td>${Number(item.config?.diversifiedRecencyWeight ?? 3).toFixed(3)}</td></tr>`).join("");
   output.innerHTML = `
     <div class="learning-status"><span class="learning-indicator ${report.status === "adjusted" ? "is-adjusted" : ""}"></span><div><strong>${status}</strong><p>${escapeHtml(report.reason)}</p></div></div>
     <div class="learning-metrics">
       <div><span>Evaluaciones walk-forward</span><strong>${report.evaluatedDraws}</strong></div>
       <div><span>Muestra de ajuste</span><strong>${report.tuningDraws}</strong></div>
       <div><span>Validación independiente</span><strong>${report.validationDraws}</strong></div>
-      <div><span>Diferencia validada</span><strong>${report.validationDraws ? pct(report.delta || 0) : "—"}</strong></div>
+      <div><span>Diferencia media validada (aciertos)</span><strong>${report.validationDraws ? formatHitsDelta(report.delta) : "—"}</strong></div>
     </div>
     <h3 class="distribution-title">Parámetros de recencia</h3>
     <div class="table-scroll"><table class="backtest-table learning-table">
@@ -162,7 +162,7 @@ function renderLearning() {
     </table></div>
     ${report.validationDraws ? `<p class="field-hint">En validación: media base ${report.baselineAverage.toFixed(3)} frente a ${report.candidateAverage.toFixed(3)} aciertos combinados por sorteo; el candidato ganó ${report.wins} y perdió ${report.losses} comparaciones.</p>` : ""}
     <h3 class="distribution-title">Registro de decisiones recientes</h3>
-    ${historyRows ? `<div class="table-scroll"><table class="backtest-table learning-table"><thead><tr><th>Histórico hasta</th><th>Decisión</th><th>Diferencia</th><th>Peso recencia</th><th>Peso diversificado</th></tr></thead><tbody>${historyRows}</tbody></table></div>` : '<div class="empty-state">El registro se actualizará cuando se incorporen nuevos sorteos.</div>'}
+    ${historyRows ? `<div class="table-scroll"><table class="backtest-table learning-table"><thead><tr><th>Histórico hasta</th><th>Decisión</th><th>Δ media (aciertos)</th><th>Peso recencia</th><th>Peso diversificado</th></tr></thead><tbody>${historyRows}</tbody></table></div>` : '<div class="empty-state">El registro se actualizará cuando se incorporen nuevos sorteos.</div>'}
     <p class="field-hint">Regla de seguridad: se prueban cambios de ±3% en un solo parámetro. El sistema exige al menos 8 sorteos de validación, una mejora media mínima de 0.10 aciertos combinados y más victorias que derrotas. Si no se cumple todo, vuelve al modelo base. Los ajustes no se acumulan indefinidamente.</p>
   `;
 }

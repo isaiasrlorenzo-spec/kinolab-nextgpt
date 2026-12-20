@@ -200,6 +200,19 @@ function renderExperimentalLab() {
     </table></div>
     <p class="field-hint">${escapeHtml(report.note)} La diferencia se calcula contra el promedio de las cuatro estrategias principales sobre los mismos sorteos.</p>
     <p class="field-hint">Los modelos de parejas y tríos usan coocurrencias observadas ajustadas por frecuencia individual. El modelo de intervalos + rangos combina frecuencia reciente con tiempo desde la última aparición y distribuye la jugada en diez bandas numéricas. Ninguna de estas señales implica que un número esté «debido» a salir.</p>
+    <h4 class="experimental-heading">Estabilidad de asociaciones entre períodos</h4>
+    <p class="field-hint">Se divide el histórico en tres bloques cronológicos y se comparan los primeros 20, 50 y 100 patrones de cada bloque. Para que la comparación sea justa tras el cambio del universo, se consideran únicamente los números 1–80.</p>
+    <div class="table-scroll"><table class="backtest-table experimental-table">
+      <thead><tr><th>Período</th><th>Sorteos</th></tr></thead>
+      <tbody>${report.temporalStability.blocks.map(block => `<tr><th>${block.from} a ${block.to}</th><td>${block.draws}</td></tr>`).join("")}</tbody>
+    </table></div>
+    <div class="backtest-meta">
+      <div><span>Parejas repetidas · top 20</span><strong>${report.temporalStability.pairs.top20.pairwise.map(item => item.shared).join(" / ") || "—"}</strong></div>
+      <div><span>Tríos repetidos · top 20</span><strong>${report.temporalStability.triples.top20.pairwise.map(item => item.shared).join(" / ") || "—"}</strong></div>
+      <div><span>Parejas repetidas · top 100</span><strong>${report.temporalStability.pairs.top100.pairwise.map(item => item.shared).join(" / ") || "—"}</strong></div>
+      <div><span>Tríos repetidos · top 100</span><strong>${report.temporalStability.triples.top100.pairwise.map(item => item.shared).join(" / ") || "—"}</strong></div>
+    </div>
+    <p class="field-hint">Los valores se leen por pares de períodos (1–2 / 1–3 / 2–3). Un patrón que aparece en un solo bloque no se considera estable. Este análisis es descriptivo y no se usa para alterar las jugadas principales.</p>
   `;
 }
 

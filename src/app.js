@@ -5,13 +5,16 @@ import { generateExperimentalPlays } from "./predictor.js";
 import { evaluateHistoricalStrategies, compareHistoricalStrategies } from "./backtest.js";
 import { incorporateDraws } from "./predictions.js";
 import { analyzeLearning } from "./learning.js";
+import { analyzeExperimentalLab } from "./experimental-lab.js";
 
 let state = loadState();
 state = { ...state, calendar: Array.isArray(state.calendar) ? state.calendar : [], predictions: Array.isArray(state.predictions) ? state.predictions : [], learningHistory: Array.isArray(state.learningHistory) ? state.learningHistory : [] };
 let learningReport = analyzeLearning(state.draws);
+let experimentalReport = analyzeExperimentalLab(state.draws);
 
 function recordLearningUpdate() {
   learningReport = analyzeLearning(state.draws);
+  experimentalReport = analyzeExperimentalLab(state.draws);
   const latestDate = [...state.draws].sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.date;
   if (!latestDate || (state.learningHistory.at(-1)?.date === latestDate && state.learningHistory.at(-1)?.drawCount === state.draws.length)) return;
   state = { ...state, learningHistory: [...state.learningHistory, {
@@ -167,6 +170,39 @@ function renderLearning() {
   `;
 }
 
+function renderExperimentalLab() {
+  const output = $("#experimentalLabResults");
+  const report = experimentalReport;
+  if (!report || report.status === "insufficient") {
+    output.innerHTML = '<div class="empty-state">Se necesitan al menos 13 sorteos para evaluar los modelos experimentales.</div>';
+    return;
+  }
+  const fmt = value => Number(value || 0).toFixed(3);
+  const rows = report.strategies.map(item => `
+    <tr>
+      <th scope="row">${escapeHtml(item.title)}<small class="lab-subtitle">${escapeHtml(item.description)}</small></th>
+      <td>${item.evaluatedDraws}</td>
+      <td><strong>${fmt(item.averageHits)}</strong></td>
+      <td>${item.atLeast3}</td><td>${item.atLeast4}</td><td>${item.atLeast5}</td>
+      <td>${item.maximum}</td>
+      <td>${item.differenceVsBaseline === null ? "—" : (item.differenceVsBaseline >= 0 ? "+" : "") + fmt(item.differenceVsBaseline)}</td>
+    </tr>`).join("");
+  output.innerHTML = `
+    <div class="backtest-meta">
+      <div><span>Sorteos en histórico</span><strong>${report.totalDraws}</strong></div>
+      <div><span>Evaluaciones walk-forward</span><strong>${report.evaluatedDraws}</strong></div>
+      <div><span>Referencia: media de 4 modelos actuales</span><strong>${fmt(report.baselineAverage)}</strong></div>
+      <div><span>Evaluaciones de referencia</span><strong>${report.baselineEvaluatedDraws}</strong></div>
+    </div>
+    <div class="table-scroll"><table class="backtest-table experimental-table">
+      <thead><tr><th>Modelo experimental</th><th>Sorteos</th><th>Media / 10</th><th>≥3</th><th>≥4</th><th>≥5</th><th>Máx.</th><th>Δ vs. referencia</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <p class="field-hint">${escapeHtml(report.note)} La diferencia se calcula contra el promedio de las cuatro estrategias principales sobre los mismos sorteos.</p>
+    <p class="field-hint">Los modelos de parejas y tríos usan coocurrencias observadas ajustadas por frecuencia individual. El modelo de intervalos + rangos combina frecuencia reciente con tiempo desde la última aparición y distribuye la jugada en diez bandas numéricas. Ninguna de estas señales implica que un número esté «debido» a salir.</p>
+  `;
+}
+
 function render() {
   const draws = [...state.draws].sort((a, b) => b.date.localeCompare(a.date));
   $("#drawCount").textContent = String(draws.length);
@@ -200,6 +236,7 @@ function render() {
   ).join("") : '<div class="empty-state">Todavía no hay fechas clasificadas.</div>';
   renderBacktest();
   renderLearning();
+  renderExperimentalLab();
   renderLatestPrediction();
 }
 

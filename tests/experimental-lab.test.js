@@ -35,3 +35,11 @@ test("repeats produce identical exploratory results", () => {
   const draws = makeDraws(42);
   assert.deepEqual(analyzeExperimentalLab(draws), analyzeExperimentalLab(draws));
 });
+
+test("reports temporal association stability on the common 1–80 universe", () => {
+  const report = analyzeExperimentalLab(makeDraws(60));
+  assert.equal(report.temporalStability.universeCompared, "1–80");
+  assert.equal(report.temporalStability.blocks.length, 3);
+  assert.equal(report.temporalStability.pairs.top20.pairwise.length, 3);
+  assert.equal(report.temporalStability.triples.top100.pairwise.length, 3);
+});

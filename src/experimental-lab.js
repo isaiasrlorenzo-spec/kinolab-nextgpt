@@ -102,6 +102,57 @@ function evaluatePlay(numbers, target) {
   return numbers.filter(number => result.has(number)).length;
 }
 
+
+function temporalAssociationStability(draws) {
+  const blocks = [draws.slice(0, Math.ceil(draws.length / 3)), draws.slice(Math.ceil(draws.length / 3), Math.ceil(draws.length * 2 / 3)), draws.slice(Math.ceil(draws.length * 2 / 3))].filter(block => block.length);
+  const rankBlock = (block, size, minimumCount) => {
+    const frequencies = Array(81).fill(0);
+    const counts = new Map();
+    for (const draw of block) {
+      const values = [...new Set(draw.numbers)].filter(number => Number.isInteger(number) && number >= 1 && number <= 80).sort((a, b) => a - b);
+      values.forEach(number => { frequencies[number] += 1; });
+      for (let i = 0; i < values.length; i += 1) {
+        for (let j = i + 1; j < values.length; j += 1) {
+          if (size === 2) {
+            const key = values[i] + "-" + values[j];
+            counts.set(key, (counts.get(key) || 0) + 1);
+          } else {
+            for (let k = j + 1; k < values.length; k += 1) {
+              const key = values[i] + "-" + values[j] + "-" + values[k];
+              counts.set(key, (counts.get(key) || 0) + 1);
+            }
+          }
+        }
+      }
+    }
+    return [...counts].map(([key, observed]) => {
+      const expected = key.split("-").map(Number).reduce((value, number) => value * frequencies[number], 1) / Math.pow(block.length, size - 1);
+      return { key, observed, z: (observed - expected) / Math.sqrt(expected + 1) };
+    }).filter(item => item.observed >= minimumCount)
+      .sort((a, b) => b.z - a.z || b.observed - a.observed || a.key.localeCompare(b.key))
+      .slice(0, 100);
+  };
+  const pairRanks = blocks.map(block => rankBlock(block, 2, 5));
+  const tripleRanks = blocks.map(block => rankBlock(block, 3, 3));
+  const overlap = (rankings, limit) => {
+    const sets = rankings.map(items => new Set(items.slice(0, limit).map(item => item.key)));
+    const pairwise = [];
+    for (let i = 0; i < sets.length; i += 1) {
+      for (let j = i + 1; j < sets.length; j += 1) {
+        pairwise.push({ first: i + 1, second: j + 1, shared: [...sets[i]].filter(key => sets[j].has(key)).length });
+      }
+    }
+    const common = sets.length === 3 ? [...sets[0]].filter(key => sets[1].has(key) && sets[2].has(key)) : [];
+    return { pairwise, commonAcrossAll: common };
+  };
+  return {
+    universeCompared: "1–80",
+    blocks: blocks.map(block => ({ from: block[0].date, to: block.at(-1).date, draws: block.length })),
+    pairs: { top20: overlap(pairRanks, 20), top50: overlap(pairRanks, 50), top100: overlap(pairRanks, 100) },
+    triples: { top20: overlap(tripleRanks, 20), top50: overlap(tripleRanks, 50), top100: overlap(tripleRanks, 100) }
+  };
+}
+
 /**
  * Exploratory lab: evaluates three new feature families independently from
  * the four production strategies. It never writes to draws or predictions.
@@ -178,6 +229,7 @@ export function analyzeExperimentalLab(draws) {
     baselineAverage,
     baselineEvaluatedDraws: baselineRows.length,
     strategies: strategyResults,
+    temporalStability: temporalAssociationStability(ordered),
     observations,
     note: "Resultados retrospectivos exploratorios. No demuestran capacidad predictiva ni modifican las cuatro estrategias principales."
   };

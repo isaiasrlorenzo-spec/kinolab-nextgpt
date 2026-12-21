@@ -36,3 +36,21 @@ test("does not report a micro-adjustment unless validation beats baseline by the
     assert.ok(result.wins > result.losses);
   }
 });
+
+test("reports an exact split and accounts for every validation comparison", () => {
+  const result = analyzeLearning(makeDraws(60));
+  assert.equal(result.evaluatedDraws, 48);
+  assert.equal(result.tuningDraws, 33);
+  assert.equal(result.validationDraws, 15);
+  assert.equal(result.tuningDraws + result.validationDraws, result.evaluatedDraws);
+  assert.equal(result.wins + result.ties + result.losses, result.validationDraws);
+});
+
+test("uses actually evaluable rows for the split when a draw is malformed", () => {
+  const draws = makeDraws(60);
+  draws[30] = { ...draws[30], universe: 0 };
+  const result = analyzeLearning(draws);
+  assert.equal(result.evaluatedDraws, 47);
+  assert.equal(result.tuningDraws + result.validationDraws, 47);
+  assert.equal(result.wins + result.ties + result.losses, result.validationDraws);
+});

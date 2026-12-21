@@ -20,7 +20,7 @@ export function compareExternalDraws(records, { universeMax } = {}) {
 
   const [a, b] = SOURCES.map(source => bySource.get(source));
   const validate = record => {
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(record?.date ?? "")) return "Fecha inválida.";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(record?.date ?? "")) return "Fecha inválida.";
     if (!Array.isArray(record?.numbers) || record.numbers.length !== 20) return "El sorteo debe contener exactamente 20 números.";
     if (record.numbers.some(n => !Number.isInteger(n) || n < 1 || n > universeMax)) return "Hay números fuera del universo permitido.";
     if (new Set(record.numbers).size !== 20) return "Hay números duplicados.";

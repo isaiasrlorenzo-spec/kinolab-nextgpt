@@ -1,4 +1,4 @@
-export const LEIDSA_RESULT_URL = "https://www.leidsa.com/results/Leidsa/KinoTV/3_6416";
+export const LEIDSA_RESULT_URL = "https://www.leidsa.com/play/draw/leidsa-kinotv";
 
 /**
  * Comprueba que el navegador puede leer una página pública de resultados.

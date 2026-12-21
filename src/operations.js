@@ -49,7 +49,7 @@ export async function probeLeidsaConnection(fetchImpl = globalThis.fetch) {
     throw error;
   }
 
-  const title = html.match(/<title[^>]*>(.*?)<\\/title>/i)?.[1]
+  const title = html.match(/<title[^>]*>(.*?)<\/title>/i)?.[1]
     ?.replace(/<[^>]+>/g, "")
     .replace(/&amp;/g, "&")
     .trim() || "Página de resultados LEIDSA";

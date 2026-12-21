@@ -1,0 +1,29 @@
+name: LEIDSA source diagnostics
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-public-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Inspect official LEIDSA page
+        run: node scripts/diagnose-leidsa.mjs
+      - name: Upload diagnostics (no draw data is imported)
+        uses: actions/upload-artifact@v4
+        with:
+          name: leidsa-source-diagnostics
+          path: |
+            leidsa-diagnostics.json
+            leidsa-page.html
+          retention-days: 3

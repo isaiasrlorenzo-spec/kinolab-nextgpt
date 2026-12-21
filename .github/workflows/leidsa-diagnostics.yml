@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  inspect-public-source:
+  inspect-public-sources:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -19,13 +19,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Inspect official LEIDSA page
+      - name: Inspect official and two external sources
         run: node scripts/diagnose-leidsa.mjs
-      - name: Upload diagnostics (no draw data is imported)
+      - name: Upload read-only source snapshots and diagnostics
         uses: actions/upload-artifact@v4
         with:
           name: leidsa-source-diagnostics
           path: |
             leidsa-diagnostics.json
             leidsa-page.html
+            loterias-hoy.html
+            la-banca.html
           retention-days: 3

@@ -163,7 +163,7 @@ function renderLearning() {
         <tr><th>Selección diversificada</th><td>3.000</td><td>${Number(report.config.diversifiedRecencyWeight).toFixed(3)}</td></tr>
       </tbody>
     </table></div>
-    ${report.validationDraws ? `<p class="field-hint">En validación: media base ${report.baselineAverage.toFixed(3)} frente a ${report.candidateAverage.toFixed(3)} aciertos combinados por sorteo; el candidato ganó ${report.wins} y perdió ${report.losses} comparaciones.</p>` : ""}
+    ${report.validationDraws ? `<p class="field-hint">En validación: media base ${report.baselineAverage.toFixed(3)} frente a ${report.candidateAverage.toFixed(3)} aciertos combinados por sorteo. Comparación pareada: ${report.wins} victorias, ${report.ties} empates y ${report.losses} derrotas (total: ${report.wins + report.ties + report.losses}).</p>` : ""}
     <h3 class="distribution-title">Registro de decisiones recientes</h3>
     ${historyRows ? `<div class="table-scroll"><table class="backtest-table learning-table"><thead><tr><th>Histórico hasta</th><th>Decisión</th><th>Δ media (aciertos)</th><th>Peso recencia</th><th>Peso diversificado</th></tr></thead><tbody>${historyRows}</tbody></table></div>` : '<div class="empty-state">El registro se actualizará cuando se incorporen nuevos sorteos.</div>'}
     <p class="field-hint">Regla de seguridad: se prueban cambios de ±3% en un solo parámetro. El sistema exige al menos 8 sorteos de validación, una mejora media mínima de 0.10 aciertos combinados y más victorias que derrotas. Si no se cumple todo, vuelve al modelo base. Los ajustes no se acumulan indefinidamente.</p>

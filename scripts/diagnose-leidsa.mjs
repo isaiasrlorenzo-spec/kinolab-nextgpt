@@ -14,8 +14,8 @@ const html = await response.text();
 const links = [...html.matchAll(/(?:href|src)=["']([^"']+)["']/gi)]
   .map(match => match[1])
   .filter(value => /result|kino|api|ajax|draw|\.js(?:\?|$)/i.test(value));
-const resultIds = [...new Set(html.match(/(?:results\\/Leidsa\\/KinoTV\\/3_\\d+)/g) || [])];
-const scripts = [...new Set(links.filter(value => /\\.js(?:\\?|$)/i.test(value)))];
+const resultIds = [...new Set(html.match(/results\/Leidsa\/KinoTV\/3_\d+/g) || [])];
+const scripts = [...new Set(links.filter(value => /\.js(?:\?|$)/i.test(value)))];
 const diagnostics = {
   requestedUrl: target,
   finalUrl: response.url,
@@ -23,7 +23,7 @@ const diagnostics = {
   contentType: response.headers.get("content-type"),
   bytes: Buffer.byteLength(html),
   fetchedAt: new Date().toISOString(),
-  pageTitle: html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1]?.replace(/\\s+/g, " ").trim() ?? null,
+  pageTitle: html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/\s+/g, " ").trim() ?? null,
   resultIds,
   candidateLinks: links.slice(0, 150),
   scriptSources: scripts.slice(0, 80),

@@ -25,7 +25,7 @@ async function probe(source) {
       ok: response.ok,
       contentType: response.headers.get("content-type"),
       bytes: Buffer.byteLength(html),
-      pageTitle: html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1]?.replace(/\\s+/g, " ").trim() ?? null,
+      pageTitle: html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/\s+/g, " ").trim() ?? null,
       cloudflareChallenge: /just a moment|cf-chl-|cloudflare/i.test(html.slice(0, 12000)),
       fetchedAt: new Date().toISOString(),
       html: source.key === "officialResults" ? html : undefined
@@ -45,7 +45,7 @@ const official = results.find(item => item.key === "officialResults");
 const officialHtml = official?.html ?? "";
 const links = [...officialHtml.matchAll(/(?:href|src)=["']([^"']+)["']/gi)]
   .map(match => match[1])
-  .filter(value => /result|kino|api|ajax|draw|\\.js(?:\\?|$)/i.test(value));
+  .filter(value => /result|kino|api|ajax|draw|\.js(?:\?|$)/i.test(value));
 const diagnostics = {
   generatedAt: new Date().toISOString(),
   purpose: "Read-only connectivity diagnostics. No draw numbers are parsed, validated, or imported.",
@@ -58,7 +58,7 @@ const diagnostics = {
     bytes: official.bytes ?? 0,
     pageTitle: official.pageTitle ?? null,
     cloudflareChallenge: official.cloudflareChallenge ?? false,
-    resultIdsFoundInHtml: [...new Set(officialHtml.match(/results\\/Leidsa\\/KinoTV\\/3_\\d+/g) || [])],
+    resultIdsFoundInHtml: [...new Set(officialHtml.match(/results\/Leidsa\/KinoTV\/3_\d+/g) || [])],
     candidateLinks: links.slice(0, 100)
   } : null,
   probes: results.map(({ html, ...item }) => item),

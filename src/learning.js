@@ -41,18 +41,26 @@ const mean = rows => rows.length ? rows.reduce((sum, row) => sum + row.hits, 0) 
 
 export function analyzeLearning(draws, baseConfig = BASE_LEARNING_CONFIG) {
   const ordered = [...(draws || [])].sort((a, b) => a.date.localeCompare(b.date));
-  const eligibleCount = Math.max(0, ordered.length - MIN_TRAINING);
-  const tuningCount = Math.floor(eligibleCount * 0.7);
-  const validationCount = eligibleCount - tuningCount;
   const base = {
     frequencyRecencyWeight: Number(baseConfig.frequencyRecencyWeight ?? BASE_LEARNING_CONFIG.frequencyRecencyWeight),
     diversifiedRecencyWeight: Number(baseConfig.diversifiedRecencyWeight ?? BASE_LEARNING_CONFIG.diversifiedRecencyWeight)
   };
 
+  const candidates = [{ ...base, change: "baseline", direction: "Sin cambio" }, ...candidateConfigs(base)];
+  const evaluated = candidates.map(config => ({
+    config,
+    rows: evaluateConfig(ordered, config)
+  }));
+  // Los conteos se derivan de las filas realmente evaluadas, no del tamaño bruto
+  // del histórico. Así las muestras siempre suman exactamente las evaluaciones.
+  const eligibleCount = evaluated[0].rows.length;
+  const tuningCount = Math.floor(eligibleCount * 0.7);
+  const validationCount = eligibleCount - tuningCount;
+
   if (tuningCount < MIN_TUNING || validationCount < MIN_VALIDATION) {
     return {
       status: "insufficient",
-      reason: "Se necesitan al menos 39 sorteos válidos para separar entrenamiento y validación.",
+      reason: "Se necesitan al menos 39 sorteos evaluables para separar ajuste y validación.",
       evaluatedDraws: eligibleCount,
       tuningDraws: tuningCount,
       validationDraws: validationCount,
@@ -60,15 +68,11 @@ export function analyzeLearning(draws, baseConfig = BASE_LEARNING_CONFIG) {
       baselineConfig: { ...BASE_LEARNING_CONFIG },
       delta: 0,
       wins: 0,
+      ties: 0,
       losses: 0
     };
   }
 
-  const candidates = [{ ...base, change: "baseline", direction: "Sin cambio" }, ...candidateConfigs(base)];
-  const evaluated = candidates.map(config => ({
-    config,
-    rows: evaluateConfig(ordered, config)
-  }));
   const split = tuningCount;
   const ranked = evaluated.map(item => ({
     ...item,
@@ -77,14 +81,19 @@ export function analyzeLearning(draws, baseConfig = BASE_LEARNING_CONFIG) {
   })).sort((a, b) => mean(b.tuningRows) - mean(a.tuningRows));
   const chosen = ranked[0];
   const baseline = evaluated[0];
-  const baseValidation = baseline.rows.slice(split);
-  const candidateValidation = chosen.rows.slice(split);
-  const differences = candidateValidation.map((row, index) => row.hits - (baseValidation[index]?.hits ?? row.hits));
+  const baseByDate = new Map(baseline.rows.slice(split).map(row => [row.date, row.hits]));
+  const paired = chosen.rows.slice(split)
+    .filter(row => baseByDate.has(row.date))
+    .map(row => ({ date: row.date, candidate: row.hits, baseline: baseByDate.get(row.date), difference: row.hits - baseByDate.get(row.date) }));
+  const baseValidation = paired.map(row => ({ hits: row.baseline }));
+  const candidateValidation = paired.map(row => ({ hits: row.candidate }));
+  const differences = paired.map(row => row.difference);
   const delta = mean(candidateValidation) - mean(baseValidation);
   const wins = differences.filter(value => value > 0).length;
+  const ties = differences.filter(value => value === 0).length;
   const losses = differences.filter(value => value < 0).length;
   const applied = chosen.config.change !== "baseline" &&
-    candidateValidation.length >= MIN_VALIDATION &&
+    paired.length >= MIN_VALIDATION &&
     delta >= MIN_VALIDATION_GAIN && wins > losses;
 
   return {
@@ -94,7 +103,7 @@ export function analyzeLearning(draws, baseConfig = BASE_LEARNING_CONFIG) {
       : "La validación independiente no confirmó una mejora suficiente; se conserva el modelo base.",
     evaluatedDraws: eligibleCount,
     tuningDraws: tuningCount,
-    validationDraws: candidateValidation.length,
+    validationDraws: paired.length,
     config: applied ? {
       frequencyRecencyWeight: chosen.config.frequencyRecencyWeight,
       diversifiedRecencyWeight: chosen.config.diversifiedRecencyWeight
@@ -110,6 +119,7 @@ export function analyzeLearning(draws, baseConfig = BASE_LEARNING_CONFIG) {
     candidateAverage: mean(candidateValidation),
     delta,
     wins,
+    ties,
     losses
   };
 }

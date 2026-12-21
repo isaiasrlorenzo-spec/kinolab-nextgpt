@@ -1,5 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { compareExternalHistories } from "../src/source-comparison.js";
 
 const sources = [
   { key: "officialResults", role: "primary-reference-only", url: "https://www.leidsa.com/play/draw/leidsa-kinotv" },
@@ -35,14 +36,15 @@ async function probe(source) {
       fetchedAt: new Date().toISOString(),
       snapshotFile,
       snapshotSha256: snapshotFile ? createHash("sha256").update(html).digest("hex") : null,
-      html: source.key === "officialResults" ? html : undefined
+      html
     };
   } catch (error) {
     return {
       ...source,
       ok: false,
       error: error?.name === "TimeoutError" ? "timeout" : String(error?.message ?? error),
-      fetchedAt: new Date().toISOString()
+      fetchedAt: new Date().toISOString(),
+      html: ""
     };
   }
 }
@@ -53,9 +55,15 @@ const officialHtml = official?.html ?? "";
 const links = [...officialHtml.matchAll(/(?:href|src)=["']([^"']+)["']/gi)]
   .map(match => match[1])
   .filter(value => /result|kino|api|ajax|draw|\.js(?:\?|$)/i.test(value));
+const external = results.filter(item => item.key === "loteriasHoy" || item.key === "laBanca");
+const externalComparison = compareExternalHistories(
+  external.find(item => item.key === "loteriasHoy")?.html ?? "",
+  external.find(item => item.key === "laBanca")?.html ?? "",
+  { universeMax: 84 }
+);
 const diagnostics = {
   generatedAt: new Date().toISOString(),
-  purpose: "Read-only diagnostics and raw snapshots for two external cross-check sources. No draw numbers are parsed or imported.",
+  purpose: "Read-only diagnostics and comparison of overlapping draw records from two external sources. No records are imported.",
   sourcePolicy: {
     externalSources: ["loteriasHoy", "laBanca"],
     requireSameDrawDate: true,
@@ -77,6 +85,7 @@ const diagnostics = {
     resultIdsFoundInHtml: [...new Set(officialHtml.match(/results\/Leidsa\/KinoTV\/3_\d+/g) || [])],
     candidateLinks: links.slice(0, 100)
   } : null,
+  externalComparison,
   probes: results.map(({ html, ...item }) => item),
   importEnabled: false
 };

@@ -156,13 +156,39 @@
       </section>
 
       <section id="operaciones" class="view section-spaced">
-        <div class="section-heading"><div><p class="eyebrow">ESTADO DEL SISTEMA</p><h2>Centro de operaciones</h2></div></div>
-        <div class="metric-grid">
-          <article class="metric-card"><span>Consulta LEIDSA</span><strong class="metric-text">No conectada</strong><small>Integración pendiente</small></article>
-          <article class="metric-card"><span>Base de datos</span><strong class="metric-text">Local</strong><small>Almacenamiento del navegador</small></article>
-          <article class="metric-card"><span>Programador diario</span><strong class="metric-text">Pendiente</strong><small>Servicio en la nube no configurado</small></article>
-          <article class="metric-card"><span>Respaldo</span><strong class="metric-text">Manual</strong><small>Exporta JSON desde Sorteos</small></article>
+        <div class="section-heading"><div><p class="eyebrow">MONITOREO Y AUTOMATIZACIÓN</p><h2>Centro de operaciones</h2><p>Supervisa la fuente oficial, el almacenamiento y los procesos automáticos de KinoLab Next.</p></div></div>
+        <div class="operations-banner">
+          <div><span class="operations-pulse" id="operationsPulse"></span><div><strong id="operationsOverall">Sistema en modo local</strong><p id="operationsSummary">La conexión con LEIDSA todavía no ha sido comprobada.</p></div></div>
+          <span class="operations-env">ENTORNO DE PRUEBAS</span>
         </div>
+        <div class="metric-grid operations-metrics">
+          <article class="metric-card"><span>Fuente oficial LEIDSA</span><strong class="metric-text" id="leidsaConnectionState">Sin comprobar</strong><small id="leidsaConnectionDetail">Prueba de acceso pendiente</small></article>
+          <article class="metric-card"><span>Última comprobación</span><strong class="metric-text" id="leidsaLastCheck">—</strong><small>Hora local de este navegador</small></article>
+          <article class="metric-card"><span>Histórico local</span><strong id="operationsDrawCount">0</strong><small id="operationsHistoryDetail">Sorteos almacenados en este dispositivo</small></article>
+          <article class="metric-card"><span>Automatización diaria</span><strong class="metric-text">En preparación</strong><small>Se activará después de validar el lector oficial</small></article>
+        </div>
+        <div class="operations-grid">
+          <section class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">FUENTE PRIMARIA</p><h3>Conexión con LEIDSA</h3></div><span class="operations-tag" id="leidsaTag">PENDIENTE</span></div>
+            <p class="operations-copy">KinoLab intentará consultar una página pública de resultados de Super Kino TV. Esta prueba solo comprueba acceso y respuesta web; todavía no descarga ni incorpora números.</p>
+            <div class="operations-actions"><button class="button primary" id="testLeidsaConnection" type="button">Probar conexión oficial</button><a class="button subtle" href="https://www.leidsa.com/results/Leidsa/KinoTV/3_6416" target="_blank" rel="noopener noreferrer">Abrir resultados LEIDSA</a></div>
+            <div id="leidsaConnectionMessage" class="form-message" role="status" aria-live="polite">Pendiente de la primera prueba.</div>
+          </section>
+          <section class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">PROTECCIÓN DE DATOS</p><h3>Integridad y respaldo</h3></div><span class="operations-tag operations-tag-safe">PROTEGIDO</span></div>
+            <ul class="operations-checklist">
+              <li><span>✓</span> Los resultados descargados no se incorporarán sin validación.</li>
+              <li><span>✓</span> No se sobrescribirán sorteos ni predicciones existentes.</li>
+              <li><span>✓</span> Cada actualización conservará fecha y fuente de origen.</li>
+              <li><span>✓</span> El histórico local seguirá teniendo exportación JSON.</li>
+            </ul>
+            <p class="field-hint">La sincronización automática se habilitará únicamente cuando el lector identifique correctamente la fecha y los 20 números.</p>
+          </section>
+        </div>
+        <section class="panel operations-log-panel">
+          <div class="panel-heading"><div><p class="eyebrow">REGISTRO DE EVENTOS</p><h3>Actividad del sistema</h3></div><button class="button subtle" id="clearOperationsLog" type="button">Limpiar vista</button></div>
+          <div id="operationsLog" class="operations-log"><div class="empty-state">No hay eventos de conexión registrados.</div></div>
+        </section>
       </section>
       <footer>KinoLab Next · Prototipo inicial · Los sorteos son aleatorios; los análisis no garantizan aciertos.</footer>
     </main>

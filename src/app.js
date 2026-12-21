@@ -6,6 +6,7 @@ import { evaluateHistoricalStrategies, compareHistoricalStrategies } from "./bac
 import { incorporateDraws } from "./predictions.js";
 import { analyzeLearning } from "./learning.js";
 import { analyzeExperimentalLab } from "./experimental-lab.js";
+import { probeLeidsaConnection } from "./operations.js";
 
 let state = loadState();
 state = { ...state, calendar: Array.isArray(state.calendar) ? state.calendar : [], predictions: Array.isArray(state.predictions) ? state.predictions : [], learningHistory: Array.isArray(state.learningHistory) ? state.learningHistory : [] };
@@ -561,6 +562,67 @@ $("#exportJson").addEventListener("click", () => {
   link.click();
   URL.revokeObjectURL(url);
 });
+
+
+const operationsLog = [];
+function addOperationsEvent(message, type = "info") {
+  const stamp = new Date().toLocaleString("es-DO", { dateStyle: "short", timeStyle: "medium" });
+  operationsLog.unshift({ stamp, message, type });
+  const output = $("#operationsLog");
+  output.innerHTML = operationsLog.slice(0, 12).map(item =>
+    '<div class="operations-log-entry"><span class="operations-log-dot ' + item.type + '"></span><time>' +
+    escapeHtml(item.stamp) + '</time><p>' + escapeHtml(item.message) + '</p></div>'
+  ).join("");
+}
+function renderOperationsSummary() {
+  $("#operationsDrawCount").textContent = state.draws.length;
+  const latest = [...state.draws].sort((a, b) => b.date.localeCompare(a.date))[0];
+  $("#operationsHistoryDetail").textContent = latest ? "Último registro: " + latest.date : "No hay sorteos en este dispositivo";
+}
+$("#testLeidsaConnection").addEventListener("click", async () => {
+  const button = $("#testLeidsaConnection");
+  const message = $("#leidsaConnectionMessage");
+  button.disabled = true;
+  button.textContent = "Comprobando…";
+  $("#leidsaConnectionState").textContent = "Consultando";
+  $("#leidsaConnectionDetail").textContent = "Esperando respuesta de LEIDSA";
+  $("#leidsaTag").textContent = "EN CURSO";
+  message.className = "form-message";
+  message.textContent = "Consultando la página pública de resultados. Esta prueba no modifica tus datos.";
+  try {
+    const result = await probeLeidsaConnection();
+    $("#leidsaConnectionState").textContent = "Acceso confirmado";
+    $("#leidsaConnectionDetail").textContent = "Respuesta HTTP " + result.status;
+    $("#leidsaTag").textContent = "ACCESIBLE";
+    $("#leidsaTag").className = "operations-tag operations-tag-safe";
+    $("#operationsPulse").classList.add("is-online");
+    $("#operationsOverall").textContent = "Fuente oficial accesible";
+    $("#operationsSummary").textContent = "Se pudo leer la página de LEIDSA desde este navegador; falta validar el formato de los resultados.";
+    message.className = "form-message success";
+    message.textContent = "Acceso web confirmado. Página: " + result.title + ". Aún no se ha extraído ni guardado ningún resultado.";
+    addOperationsEvent("Acceso web a LEIDSA confirmado; el lector de números sigue pendiente.", "success");
+  } catch (error) {
+    $("#leidsaConnectionState").textContent = "No disponible";
+    $("#leidsaConnectionDetail").textContent = error.code === "CORS" ? "El navegador bloqueó la lectura directa" : "No se pudo completar la consulta";
+    $("#leidsaTag").textContent = "SIN ACCESO";
+    $("#leidsaTag").className = "operations-tag operations-tag-warning";
+    $("#operationsPulse").classList.remove("is-online");
+    $("#operationsOverall").textContent = "Conexión directa no disponible";
+    $("#operationsSummary").textContent = "Será necesario un servicio intermediario seguro para consultar LEIDSA.";
+    message.className = "form-message error";
+    message.textContent = error.message + " No se modificó el histórico.";
+    addOperationsEvent("La prueba directa no pudo leer LEIDSA: " + error.message, "warning");
+  } finally {
+    $("#leidsaLastCheck").textContent = new Date().toLocaleTimeString("es-DO", { hour: "2-digit", minute: "2-digit" });
+    button.disabled = false;
+    button.textContent = "Probar conexión oficial";
+  }
+});
+$("#clearOperationsLog").addEventListener("click", () => {
+  operationsLog.length = 0;
+  $("#operationsLog").innerHTML = '<div class="empty-state">Vista de eventos limpiada.</div>';
+});
+renderOperationsSummary();
 
 document.querySelectorAll(".nav-link").forEach(link => link.addEventListener("click", () => {
   document.querySelectorAll(".nav-link").forEach(item => item.classList.toggle("active", item === link));

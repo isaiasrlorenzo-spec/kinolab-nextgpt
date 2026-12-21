@@ -1,6 +1,8 @@
 name: LEIDSA source diagnostics
 
 on:
+  push:
+    branches: ["feat/operations-leidsa-connection"]
   workflow_dispatch:
 
 permissions:

@@ -2,9 +2,9 @@ name: KinoLab Next tests
 
 on:
   push:
-    branches: ["main", "spec/**"]
+    branches: ["main", "spec/**", "fix/**"]
   pull_request:
-    branches: ["main"]
+    branches: ["main", "spec/**"]
 
 jobs:
   domain-tests:

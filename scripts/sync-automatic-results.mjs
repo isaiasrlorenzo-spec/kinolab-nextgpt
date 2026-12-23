@@ -1,10 +1,10 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { compareExternalDraws, parseLaBancaHtml, parseLoteriasHoyHtml } from "../src/source-comparison.js";
+import { compareExternalDraws, parseConectateHtml, parseLaBancaHtml } from "../src/source-comparison.js";
 
 const OUTPUT = new URL("../data/automatic-results.json", import.meta.url);
 const SOURCES = {
-  loteriasHoy: "https://loteriashoy.net/leidsa/leidsa-super-kino-tv/",
+  conectate: "https://www.conectate.com.do/loterias/leidsa/super-kino-tv/",
   laBanca: month => `https://labanca.do/loterias/leidsa/super-kino-tv/archivo/${month}/`
 };
 
@@ -45,12 +45,12 @@ async function readPrevious() {
 
 export async function buildAutomaticFeed({ fetchImpl = fetch, previous = { schemaVersion: 1, draws: [] }, now = new Date() } = {}) {
   const month = santoDomingoMonth(now);
-  const urls = { loteriasHoy: SOURCES.loteriasHoy, laBanca: SOURCES.laBanca(month) };
+  const urls = { conectate: SOURCES.conectate, laBanca: SOURCES.laBanca(month) };
   const [leftHtml, rightHtml] = await Promise.all([
     fetchHtml(urls.loteriasHoy, fetchImpl),
     fetchHtml(urls.laBanca, fetchImpl)
   ]);
-  const left = parseLoteriasHoyHtml(leftHtml);
+  const left = parseConectateHtml(leftHtml);
   const right = parseLaBancaHtml(rightHtml);
   const rightByDate = new Map(right.map(record => [record.date, record]));
   const leftByDate = new Map(left.map(record => [record.date, record]));
@@ -70,10 +70,10 @@ export async function buildAutomaticFeed({ fetchImpl = fetch, previous = { schem
       date,
       universe: universeFor(date),
       numbers: comparison.numbers,
-      source: "Verificación automática: Loterías Hoy + La Banca",
+      source: "Verificación automática: Conéctate + La Banca",
       verification: {
         status: "secondary_match",
-        primarySource: "Loterías Hoy (fuente externa)",
+        primarySource: "Conéctate (fuente externa)",
         secondarySource: { name: "La Banca", url: urls.laBanca },
         checkedAt: now.toISOString()
       },

@@ -1,6 +1,9 @@
 name: KinoLab daily Super Kino TV results
 
 on:
+  push:
+    paths:
+      - ".github/workflows/daily-results.yml"
   schedule:
     # 21:30 in America/Santo_Domingo (UTC-4) = 01:30 UTC the next day.
     - cron: "30 1 * * *"

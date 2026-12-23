@@ -33,6 +33,10 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Run KinoLab validation tests
+        working-directory: site
+        run: node --test tests/*.test.js
+
       - name: Fetch, compare and validate both result sources
         working-directory: site
         run: node scripts/sync-automatic-results.mjs

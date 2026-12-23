@@ -1,0 +1,59 @@
+name: KinoLab daily Super Kino TV results
+
+on:
+  push:
+    paths:
+      - ".github/workflows/daily-results.yml"
+  schedule:
+    # 21:30 in America/Santo_Domingo (UTC-4) = 01:30 UTC the next day.
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kinolab-daily-results
+  cancel-in-progress: false
+
+jobs:
+  synchronize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out scheduler branch
+        uses: actions/checkout@v4
+
+      - name: Check out the GitHub Pages application branch
+        uses: actions/checkout@v4
+        with:
+          ref: spec/kinolab-next-blueprint
+          path: site
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run KinoLab validation tests
+        working-directory: site
+        run: node --test tests/*.test.js
+
+      - name: Fetch, compare and validate both result sources
+        working-directory: site
+        run: node scripts/sync-automatic-results.mjs
+
+      - name: Publish the validated feed to the Pages branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git -C site config user.name "github-actions[bot]"
+          git -C site config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C site add data/automatic-results.json
+          if git -C site diff --cached --quiet; then
+            echo "No feed changes to publish."
+          else
+            git -C site commit -m "chore: refresh automatically verified draw feed"
+            git -C site push origin HEAD:spec/kinolab-next-blueprint
+          fi

@@ -73,7 +73,7 @@ export async function buildAutomaticFeed({ fetchImpl = fetch, previous = { schem
       source: "Verificación automática: Loterías Hoy + La Banca",
       verification: {
         status: "secondary_match",
-        primarySource: "Loterías Hoy",
+        primarySource: "Loterías Hoy (fuente externa)",
         secondarySource: { name: "La Banca", url: urls.laBanca },
         checkedAt: now.toISOString()
       },

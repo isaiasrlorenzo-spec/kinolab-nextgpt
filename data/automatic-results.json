@@ -60,7 +60,7 @@
       "source": "Verificación automática: Loterías Hoy + La Banca",
       "verification": {
         "status": "secondary_match",
-        "primarySource": "Loterías Hoy",
+        "primarySource": "Loterías Hoy (fuente externa)",
         "secondarySource": {
           "name": "La Banca",
           "url": "https://labanca.do/loterias/leidsa/super-kino-tv/archivo/2026-12/"
@@ -100,7 +100,7 @@
       "source": "Verificación automática: Loterías Hoy + La Banca",
       "verification": {
         "status": "secondary_match",
-        "primarySource": "Loterías Hoy",
+        "primarySource": "Loterías Hoy (fuente externa)",
         "secondarySource": {
           "name": "La Banca",
           "url": "https://labanca.do/loterias/leidsa/super-kino-tv/archivo/2026-12/"
@@ -140,7 +140,7 @@
       "source": "Verificación automática: Loterías Hoy + La Banca",
       "verification": {
         "status": "secondary_match",
-        "primarySource": "Loterías Hoy",
+        "primarySource": "Loterías Hoy (fuente externa)",
         "secondarySource": {
           "name": "La Banca",
           "url": "https://labanca.do/loterias/leidsa/super-kino-tv/archivo/2026-12/"
@@ -180,7 +180,7 @@
       "source": "Verificación automática: Loterías Hoy + La Banca",
       "verification": {
         "status": "secondary_match",
-        "primarySource": "Loterías Hoy",
+        "primarySource": "Loterías Hoy (fuente externa)",
         "secondarySource": {
           "name": "La Banca",
           "url": "https://labanca.do/loterias/leidsa/super-kino-tv/archivo/2026-12/"
@@ -220,7 +220,7 @@
       "source": "Verificación automática: Loterías Hoy + La Banca",
       "verification": {
         "status": "secondary_match",
-        "primarySource": "Loterías Hoy",
+        "primarySource": "Loterías Hoy (fuente externa)",
         "secondarySource": {
           "name": "La Banca",
           "url": "https://labanca.do/loterias/leidsa/super-kino-tv/archivo/2026-12/"
@@ -260,7 +260,7 @@
       "source": "Verificación automática: Loterías Hoy + La Banca",
       "verification": {
         "status": "secondary_match",
-        "primarySource": "Loterías Hoy",
+        "primarySource": "Loterías Hoy (fuente externa)",
         "secondarySource": {
           "name": "La Banca",
           "url": "https://labanca.do/loterias/leidsa/super-kino-tv/archivo/2026-12/"

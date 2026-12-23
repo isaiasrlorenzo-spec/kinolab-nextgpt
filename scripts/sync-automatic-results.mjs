@@ -47,7 +47,7 @@ export async function buildAutomaticFeed({ fetchImpl = fetch, previous = { schem
   const month = santoDomingoMonth(now);
   const urls = { conectate: SOURCES.conectate, laBanca: SOURCES.laBanca(month) };
   const [leftHtml, rightHtml] = await Promise.all([
-    fetchHtml(urls.loteriasHoy, fetchImpl),
+    fetchHtml(urls.conectate, fetchImpl),
     fetchHtml(urls.laBanca, fetchImpl)
   ]);
   const left = parseConectateHtml(leftHtml);
@@ -111,7 +111,7 @@ export async function buildAutomaticFeed({ fetchImpl = fetch, previous = { schem
       modifyPredictions: false
     },
     sources: {
-      loteriasHoy: { url: urls.loteriasHoy, sha256: createHash("sha256").update(leftHtml).digest("hex") },
+      conectate: { url: urls.conectate, sha256: createHash("sha256").update(leftHtml).digest("hex") },
       laBanca: { url: urls.laBanca, sha256: createHash("sha256").update(rightHtml).digest("hex") }
     },
     matchedDates: overlaps.filter(date => matched.some(item => item.date === date)),

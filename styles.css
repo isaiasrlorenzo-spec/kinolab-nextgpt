@@ -90,3 +90,17 @@
 .experimental-table th:first-child{min-width:250px;white-space:normal}
 .lab-subtitle{display:block;color:var(--muted);font-size:10px;font-weight:450;line-height:1.45;margin-top:4px}
 @media(max-width:720px){.experimental-lab-panel{padding:13px}}
+
+/* Centro de operaciones y diagnóstico de la fuente oficial */
+.operations-banner{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:18px 20px;background:#f3f7fb;border:1px solid var(--line);border-radius:12px;margin-bottom:15px}
+.operations-banner>div{display:flex;align-items:center;gap:12px}.operations-banner strong{font-size:14px}.operations-banner p{font-size:11px;color:var(--muted);margin:4px 0 0}
+.operations-pulse{width:11px;height:11px;border-radius:50%;background:#d69a32;box-shadow:0 0 0 4px #f8ecd6;flex:none}.operations-pulse.is-online{background:#16845f;box-shadow:0 0 0 4px #d9f1e7}
+.operations-env,.operations-tag{font-size:9px;font-weight:800;letter-spacing:.06em;border-radius:20px;padding:6px 9px;background:#e9eef5;color:#5d6b7d;white-space:nowrap}
+.operations-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.operations-copy{font-size:12px;line-height:1.65;color:var(--muted);margin:12px 0 16px}
+.operations-actions{display:flex;flex-wrap:wrap;gap:9px}.operations-actions a{text-decoration:none;display:inline-flex;align-items:center}
+.operations-tag-safe{background:#e5f5ee;color:#176b51}.operations-tag-warning{background:#fff1d8;color:#8a5a08}
+.operations-checklist{list-style:none;padding:0;margin:15px 0;display:grid;gap:12px}.operations-checklist li{font-size:11px;color:#526276;line-height:1.45;display:flex;gap:9px}.operations-checklist li span{color:#16845f;font-weight:900}
+.operations-log-panel{margin-top:14px}.operations-log{display:grid;gap:0}.operations-log-entry{display:grid;grid-template-columns:8px 125px 1fr;gap:10px;align-items:start;padding:11px 0;border-bottom:1px solid var(--line)}.operations-log-entry:last-child{border-bottom:0}
+.operations-log-entry time{font-size:10px;color:#8490a0}.operations-log-entry p{font-size:11px;color:#53647a;margin:0;line-height:1.45}.operations-log-dot{width:7px;height:7px;border-radius:50%;background:#93a0af;margin-top:4px}.operations-log-dot.success{background:#16845f}.operations-log-dot.warning{background:#d69a32}
+@media(max-width:720px){.operations-grid{grid-template-columns:1fr}.operations-banner{align-items:flex-start;flex-direction:column}.operations-log-entry{grid-template-columns:8px 1fr}.operations-log-entry p{grid-column:2}.operations-actions>*{width:100%;justify-content:center}}

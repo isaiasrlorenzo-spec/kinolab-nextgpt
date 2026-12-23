@@ -6,6 +6,7 @@ import { evaluateHistoricalStrategies, compareHistoricalStrategies } from "./bac
 import { incorporateDraws } from "./predictions.js";
 import { analyzeLearning } from "./learning.js";
 import { analyzeExperimentalLab } from "./experimental-lab.js";
+import { probeLeidsaConnection } from "./operations.js";
 
 let state = loadState();
 state = { ...state, calendar: Array.isArray(state.calendar) ? state.calendar : [], predictions: Array.isArray(state.predictions) ? state.predictions : [], learningHistory: Array.isArray(state.learningHistory) ? state.learningHistory : [] };
@@ -562,11 +563,138 @@ $("#exportJson").addEventListener("click", () => {
   URL.revokeObjectURL(url);
 });
 
+
+const operationsLog = [];
+function addOperationsEvent(message, type = "info") {
+  const stamp = new Date().toLocaleString("es-DO", { dateStyle: "short", timeStyle: "medium" });
+  operationsLog.unshift({ stamp, message, type });
+  const output = $("#operationsLog");
+  output.innerHTML = operationsLog.slice(0, 12).map(item =>
+    '<div class="operations-log-entry"><span class="operations-log-dot ' + item.type + '"></span><time>' +
+    escapeHtml(item.stamp) + '</time><p>' + escapeHtml(item.message) + '</p></div>'
+  ).join("");
+}
+function renderOperationsSummary() {
+  $("#operationsDrawCount").textContent = state.draws.length;
+  const latest = [...state.draws].sort((a, b) => b.date.localeCompare(a.date))[0];
+  $("#operationsHistoryDetail").textContent = latest ? "Último registro: " + latest.date : "No hay sorteos en este dispositivo";
+}
+$("#testLeidsaConnection").addEventListener("click", async () => {
+  const button = $("#testLeidsaConnection");
+  const message = $("#leidsaConnectionMessage");
+  button.disabled = true;
+  button.textContent = "Comprobando…";
+  $("#leidsaConnectionState").textContent = "Consultando";
+  $("#leidsaConnectionDetail").textContent = "Esperando respuesta de LEIDSA";
+  $("#leidsaTag").textContent = "EN CURSO";
+  message.className = "form-message";
+  message.textContent = "Consultando la página pública de resultados. Esta prueba no modifica tus datos.";
+  try {
+    const result = await probeLeidsaConnection();
+    $("#leidsaConnectionState").textContent = "Acceso confirmado";
+    $("#leidsaConnectionDetail").textContent = "Respuesta HTTP " + result.status;
+    $("#leidsaTag").textContent = "ACCESIBLE";
+    $("#leidsaTag").className = "operations-tag operations-tag-safe";
+    $("#operationsPulse").classList.add("is-online");
+    $("#operationsOverall").textContent = "Fuente oficial accesible";
+    $("#operationsSummary").textContent = "Se pudo leer la página de LEIDSA desde este navegador; falta validar el formato de los resultados.";
+    message.className = "form-message success";
+    message.textContent = "Acceso web confirmado. Página: " + result.title + ". Aún no se ha extraído ni guardado ningún resultado.";
+    addOperationsEvent("Acceso web a LEIDSA confirmado; el lector de números sigue pendiente.", "success");
+  } catch (error) {
+    $("#leidsaConnectionState").textContent = "No disponible";
+    $("#leidsaConnectionDetail").textContent = error.code === "CORS" ? "El navegador bloqueó la lectura directa" : "No se pudo completar la consulta";
+    $("#leidsaTag").textContent = "SIN ACCESO";
+    $("#leidsaTag").className = "operations-tag operations-tag-warning";
+    $("#operationsPulse").classList.remove("is-online");
+    $("#operationsOverall").textContent = "Conexión directa no disponible";
+    $("#operationsSummary").textContent = "Será necesario un servicio intermediario seguro para consultar LEIDSA.";
+    message.className = "form-message error";
+    message.textContent = error.message + " No se modificó el histórico.";
+    addOperationsEvent("La prueba directa no pudo leer LEIDSA: " + error.message, "warning");
+  } finally {
+    $("#leidsaLastCheck").textContent = new Date().toLocaleTimeString("es-DO", { hour: "2-digit", minute: "2-digit" });
+    button.disabled = false;
+    button.textContent = "Probar conexión oficial";
+  }
+});
+$("#clearOperationsLog").addEventListener("click", () => {
+  operationsLog.length = 0;
+  $("#operationsLog").innerHTML = '<div class="empty-state">Vista de eventos limpiada.</div>';
+});
+renderOperationsSummary();
+
 document.querySelectorAll(".nav-link").forEach(link => link.addEventListener("click", () => {
   document.querySelectorAll(".nav-link").forEach(item => item.classList.toggle("active", item === link));
 }));
 
 render();
+
+
+let automaticSyncInProgress = false;
+async function syncAutomaticResults() {
+  if (automaticSyncInProgress) return;
+  automaticSyncInProgress = true;
+  try {
+    const response = await fetch("./data/automatic-results.json?refresh=" + Date.now(), { cache: "no-store" });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const feed = await response.json();
+    if (feed.schemaVersion !== 1 || !Array.isArray(feed.draws)) throw new Error("Formato de feed automático no reconocido.");
+    const pending = [];
+    const held = [];
+    for (const item of feed.draws) {
+      if (state.draws.some(draw => draw.date === item.date)) {
+        const existing = state.draws.find(draw => draw.date === item.date);
+        const same = existing.universe === Number(item.universe) &&
+          [...existing.numbers].sort((x,y)=>x-y).join(",") === [...item.numbers].sort((x,y)=>x-y).join(",");
+        if (!same) held.push(item.date);
+        continue;
+      }
+      if (state.calendar.some(entry => entry.date === item.date)) {
+        held.push(item.date);
+        continue;
+      }
+      const record = {
+        id: crypto.randomUUID(),
+        date: item.date,
+        universe: Number(item.universe),
+        numbers: [...item.numbers].map(Number).sort((x,y)=>x-y),
+        source: item.source || "Verificación automática de dos fuentes",
+        verification: item.verification,
+        recordedAt: new Date().toISOString(),
+        validation: "valid",
+        imported: true
+      };
+      try {
+        validateDraw(record, state.draws);
+        if (record.verification?.status !== "secondary_match") throw new Error("El resultado no tiene doble verificación.");
+        pending.push(record);
+      } catch {
+        held.push(item.date);
+      }
+    }
+    if (pending.length) {
+      state = incorporateDraws(state, pending);
+      recordLearningUpdate();
+      saveState(state);
+      render();
+      addOperationsEvent("Sincronización automática: " + pending.length + " nuevo(s) sorteo(s) incorporado(s) tras coincidencia de dos fuentes.", "success");
+    }
+    const latest = feed.draws.at(-1)?.date || "sin resultados";
+    $("#automaticSyncState").textContent = pending.length ? pending.length + " nuevo(s)" : "Al día";
+    $("#automaticSyncDetail").textContent = "Feed consultado " + new Date().toLocaleTimeString("es-DO", { hour: "2-digit", minute: "2-digit" }) + " · último resultado " + latest;
+    if (held.length) addOperationsEvent("Se retuvo la incorporación de fechas con conflicto local: " + held.join(", "), "warning");
+    if (Array.isArray(feed.held) && feed.held.length) {
+      addOperationsEvent("El proceso externo mantiene " + feed.held.length + " fecha(s) en revisión por falta de coincidencia o validación.", "warning");
+    }
+  } catch (error) {
+    $("#automaticSyncState").textContent = "No disponible";
+    $("#automaticSyncDetail").textContent = "No se pudo leer el feed automático: " + error.message;
+    addOperationsEvent("No se pudo sincronizar el feed automático: " + error.message, "warning");
+  } finally {
+    automaticSyncInProgress = false;
+  }
+}
 
 async function bootstrapHistoricalData() {
   // Solo inicializa instalaciones realmente vacías. Nunca reemplaza datos locales.
@@ -602,4 +730,5 @@ async function bootstrapHistoricalData() {
   }
 }
 
-bootstrapHistoricalData();
+bootstrapHistoricalData().then(() => syncAutomaticResults());
+setInterval(syncAutomaticResults, 15 * 60 * 1000);

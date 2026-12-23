@@ -7,7 +7,7 @@ const MONTHS = {
 };
 
 function validDate(date) {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date ?? "")) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? "")) return false;
   const parsed = new Date(date + "T00:00:00Z");
   return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === date;
 }
@@ -17,9 +17,9 @@ function extractNumbers(fragment, pattern) {
 }
 
 function parseSpanishDate(text) {
-  const numeric = text.match(/\\b(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})\\b/);
+  const numeric = text.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/);
   if (numeric) return `${numeric[3]}-${numeric[2].padStart(2, "0")}-${numeric[1].padStart(2, "0")}`;
-  const named = text.toLocaleLowerCase("es").match(/\\b(\\d{1,2})\\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\\s+(\\d{4})\\b/);
+  const named = text.toLocaleLowerCase("es").match(/\b(\d{1,2})\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\s+(\d{4})\b/);
   if (!named) return null;
   return `${named[3]}-${MONTHS[named[2]]}-${named[1].padStart(2, "0")}`;
 }
@@ -28,11 +28,11 @@ function parseHtmlTree(html) {
   const root = { tag: "#root", parent: null, children: [], text: "" };
   const stack = [root];
   const voidTags = new Set(["area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"]);
-  const tokens = html.match(/<!--[\\s\\S]*?-->|<[^>]+>|[^<]+/g) || [];
+  const tokens = html.match(/<!--[\s\S]*?-->|<[^>]+>|[^<]+/g) || [];
   for (const token of tokens) {
     if (token.startsWith("<!--")) continue;
-    if (/^<\\s*\\//.test(token)) {
-      const tag = token.match(/^<\\s*\\/\\s*([\\w:-]+)/)?.[1]?.toLowerCase();
+    if (/^<\s*\//.test(token)) {
+      const tag = token.match(/^<\s*\/\s*([\w:-]+)/)?.[1]?.toLowerCase();
       if (tag) {
         for (let i = stack.length - 1; i > 0; i--) {
           if (stack[i].tag === tag) { stack.length = i; break; }
@@ -40,13 +40,13 @@ function parseHtmlTree(html) {
       }
       continue;
     }
-    if (/^<\\s*[!?]/.test(token)) continue;
+    if (/^<\s*[!?]/.test(token)) continue;
     if (token.startsWith("<")) {
-      const tag = token.match(/^<\\s*([\\w:-]+)/)?.[1]?.toLowerCase();
+      const tag = token.match(/^<\s*([\w:-]+)/)?.[1]?.toLowerCase();
       if (!tag) continue;
       const node = { tag, parent: stack[stack.length - 1], children: [], text: "" };
       node.parent.children.push(node);
-      if (!voidTags.has(tag) && !/\\/\\s*>$/.test(token)) stack.push(node);
+      if (!voidTags.has(tag) && !/\/\s*>$/.test(token)) stack.push(node);
       continue;
     }
     const parent = stack[stack.length - 1];
@@ -64,7 +64,7 @@ function nodeText(node) {
 function numericLeaves(node, output = []) {
   if (node.tag === "#text") {
     const value = node.text.trim();
-    if (/^\\d{1,2}$/.test(value)) output.push(Number(value));
+    if (/^\d{1,2}$/.test(value)) output.push(Number(value));
     return output;
   }
   for (const child of node.children) numericLeaves(child, output);
@@ -106,10 +106,10 @@ export function parseConectateHtml(html) {
 
 export function parseLaBancaHtml(html) {
   const records = [];
-  const rows = html.matchAll(/<a class="row" href="[^"]*\\/(\\d{4}-\\d{2}-\\d{2})\\/">([\\s\\S]*?)<\\/a>/gi);
+  const rows = html.matchAll(/<a class="row" href="[^"]*\/(\d{4}-\d{2}-\d{2})\/">([\s\S]*?)<\/a>/gi);
   for (const row of rows) {
     const date = row[1];
-    const numbers = extractNumbers(row[2], /<span class="mini">(\\d{1,2})<\\/span>/gi);
+    const numbers = extractNumbers(row[2], /<span class="mini">(\d{1,2})<\/span>/gi);
     if (numbers.length) records.push({ source: "laBanca", date, numbers });
   }
   return records;

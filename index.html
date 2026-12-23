@@ -26,7 +26,7 @@
     <main class="main-content">
       <header class="topbar">
         <div><p class="eyebrow">LEIDSA · SUPER KINO TV</p><h1>Panel de control</h1></div>
-        <div class="topbar-meta"><span class="status-pill"><i></i> Prototipo local</span><span id="todayLabel"></span></div>
+        <div class="topbar-meta"><span class="status-pill"><i></i> Aplicación experimental</span><span id="todayLabel"></span></div>
       </header>
 
       <section id="inicio" class="view">
@@ -34,7 +34,7 @@
           <div><h2>Bienvenido a KinoLab Next</h2><p>Un laboratorio transparente para registrar, analizar y evaluar estrategias.</p></div>
           <button class="button primary" id="goRegister">＋ Registrar sorteo</button>
         </div>
-        <div class="notice"><b>Importante:</b> este prototipo todavía no consulta LEIDSA automáticamente. Los datos que registres aquí se guardan en este navegador.</div>
+        <div class="notice"><b>Importante:</b> La aplicación consulta automáticamente un feed de resultados verificados por dos fuentes externas. Los registros locales y las predicciones se conservan en este navegador.</div>
         <div class="metric-grid">
           <article class="metric-card"><span>Sorteos registrados</span><strong id="drawCount">0</strong><small>En este dispositivo</small></article>
           <article class="metric-card"><span>Último sorteo</span><strong class="metric-text" id="lastDrawDate">—</strong><small id="lastDrawState">Sin registros</small></article>
@@ -156,23 +156,23 @@
       </section>
 
       <section id="operaciones" class="view section-spaced">
-        <div class="section-heading"><div><p class="eyebrow">MONITOREO Y AUTOMATIZACIÓN</p><h2>Centro de operaciones</h2><p>Supervisa la fuente oficial, el almacenamiento y los procesos automáticos de KinoLab Next.</p></div></div>
+        <div class="section-heading"><div><p class="eyebrow">MONITOREO Y AUTOMATIZACIÓN</p><h2>Centro de operaciones</h2><p>Supervisa la sincronización automática, las fuentes externas de verificación y la integridad del histórico.</p></div></div>
         <div class="operations-banner">
           <div><span class="operations-pulse" id="operationsPulse"></span><div><strong id="operationsOverall">Sistema en modo local</strong><p id="operationsSummary">La conexión con LEIDSA todavía no ha sido comprobada.</p></div></div>
           <span class="operations-env">ENTORNO DE PRUEBAS</span>
         </div>
         <div class="metric-grid operations-metrics">
-          <article class="metric-card"><span>Fuente oficial LEIDSA</span><strong class="metric-text" id="leidsaConnectionState">Sin comprobar</strong><small id="leidsaConnectionDetail">Prueba de acceso pendiente</small></article>
+          <article class="metric-card"><span>Acceso directo a LEIDSA</span><strong class="metric-text" id="leidsaConnectionState">Sin comprobar</strong><small id="leidsaConnectionDetail">Prueba de acceso pendiente</small></article>
           <article class="metric-card"><span>Última comprobación</span><strong class="metric-text" id="leidsaLastCheck">—</strong><small>Hora local de este navegador</small></article>
           <article class="metric-card"><span>Histórico local</span><strong id="operationsDrawCount">0</strong><small id="operationsHistoryDetail">Sorteos almacenados en este dispositivo</small></article>
           <article class="metric-card"><span>Sincronización automática</span><strong class="metric-text" id="automaticSyncState">Consultando…</strong><small id="automaticSyncDetail">Feed externo de dos fuentes · revisión cada 15 minutos</small></article>
         </div>
         <div class="operations-grid">
           <section class="panel">
-            <div class="panel-heading"><div><p class="eyebrow">FUENTE PRIMARIA</p><h3>Conexión con LEIDSA</h3></div><span class="operations-tag" id="leidsaTag">PENDIENTE</span></div>
-            <p class="operations-copy">KinoLab intentará consultar una página pública de resultados de Super Kino TV. Esta prueba solo comprueba acceso y respuesta web; todavía no descarga ni incorpora números.</p>
-            <div class="operations-actions"><button class="button primary" id="testLeidsaConnection" type="button">Probar conexión oficial</button><a class="button subtle" href="https://www.leidsa.com/play/draw/leidsa-kinotv" target="_blank" rel="noopener noreferrer">Abrir resultados LEIDSA</a></div>
-            <div id="leidsaConnectionMessage" class="form-message" role="status" aria-live="polite">Pendiente de la primera prueba.</div>
+            <div class="panel-heading"><div><p class="eyebrow">FUENTES DE VERIFICACIÓN</p><h3>Verificación de resultados</h3></div><span class="operations-tag" id="leidsaTag">PENDIENTE</span></div>
+            <p class="operations-copy">El acceso automático directo a LEIDSA continúa pendiente por restricciones del sitio. Mientras tanto, KinoLab consulta Loterías Hoy y La Banca; solo incorpora sorteos cuando ambas fuentes coinciden exactamente en la fecha y los 20 números. Esta comprobación directa a LEIDSA es independiente de la sincronización automática.</p>
+            <div class="operations-actions"><button class="button primary" id="testLeidsaConnection" type="button">Comprobar acceso directo a LEIDSA</button><a class="button subtle" href="https://www.leidsa.com/play/draw/leidsa-kinotv" target="_blank" rel="noopener noreferrer">Abrir resultados LEIDSA</a></div>
+            <div id="leidsaConnectionMessage" class="form-message" role="status" aria-live="polite">La sincronización automática funciona de forma independiente. La comprobación directa de LEIDSA aún está pendiente.</div>
           </section>
           <section class="panel">
             <div class="panel-heading"><div><p class="eyebrow">PROTECCIÓN DE DATOS</p><h3>Integridad y respaldo</h3></div><span class="operations-tag operations-tag-safe">PROTEGIDO</span></div>
@@ -190,7 +190,7 @@
           <div id="operationsLog" class="operations-log"><div class="empty-state">No hay eventos de conexión registrados.</div></div>
         </section>
       </section>
-      <footer>KinoLab Next · Prototipo inicial · Los sorteos son aleatorios; los análisis no garantizan aciertos.</footer>
+      <footer>KinoLab Next · Laboratorio experimental · Los sorteos son aleatorios; los análisis no garantizan aciertos.</footer>
     </main>
   </div>
   <script type="module" src="./src/app.js"></script>

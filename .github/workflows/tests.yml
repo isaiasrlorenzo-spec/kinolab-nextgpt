@@ -18,3 +18,5 @@ jobs:
           node-version: 22
       - name: Run domain tests
         run: npm test
+      - name: Probe live Conectate HTML extraction
+        run: node scripts/probe-conectate.mjs

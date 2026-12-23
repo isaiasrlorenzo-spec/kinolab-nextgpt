@@ -630,6 +630,72 @@ document.querySelectorAll(".nav-link").forEach(link => link.addEventListener("cl
 
 render();
 
+
+let automaticSyncInProgress = false;
+async function syncAutomaticResults() {
+  if (automaticSyncInProgress) return;
+  automaticSyncInProgress = true;
+  try {
+    const response = await fetch("./data/automatic-results.json?refresh=" + Date.now(), { cache: "no-store" });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const feed = await response.json();
+    if (feed.schemaVersion !== 1 || !Array.isArray(feed.draws)) throw new Error("Formato de feed automático no reconocido.");
+    const pending = [];
+    const held = [];
+    for (const item of feed.draws) {
+      if (state.draws.some(draw => draw.date === item.date)) {
+        const existing = state.draws.find(draw => draw.date === item.date);
+        const same = existing.universe === Number(item.universe) &&
+          [...existing.numbers].sort((x,y)=>x-y).join(",") === [...item.numbers].sort((x,y)=>x-y).join(",");
+        if (!same) held.push(item.date);
+        continue;
+      }
+      if (state.calendar.some(entry => entry.date === item.date)) {
+        held.push(item.date);
+        continue;
+      }
+      const record = {
+        id: crypto.randomUUID(),
+        date: item.date,
+        universe: Number(item.universe),
+        numbers: [...item.numbers].map(Number).sort((x,y)=>x-y),
+        source: item.source || "Verificación automática de dos fuentes",
+        verification: item.verification,
+        recordedAt: new Date().toISOString(),
+        validation: "valid",
+        imported: true
+      };
+      try {
+        validateDraw(record, state.draws);
+        if (record.verification?.status !== "secondary_match") throw new Error("El resultado no tiene doble verificación.");
+        pending.push(record);
+      } catch {
+        held.push(item.date);
+      }
+    }
+    if (pending.length) {
+      state = incorporateDraws(state, pending);
+      recordLearningUpdate();
+      saveState(state);
+      render();
+      addOperationsEvent("Sincronización automática: " + pending.length + " nuevo(s) sorteo(s) incorporado(s) tras coincidencia de dos fuentes.", "success");
+    }
+    const latest = feed.draws.at(-1)?.date || "sin resultados";
+    $("#automaticSyncState").textContent = pending.length ? pending.length + " nuevo(s)" : "Al día";
+    $("#automaticSyncDetail").textContent = "Feed consultado " + new Date().toLocaleTimeString("es-DO", { hour: "2-digit", minute: "2-digit" }) + " · último resultado " + latest;
+    if (held.length) addOperationsEvent("Se retuvo la incorporación de fechas con conflicto local: " + held.join(", "), "warning");
+    if (Array.isArray(feed.held) && feed.held.length) {
+      addOperationsEvent("El proceso externo mantiene " + feed.held.length + " fecha(s) en revisión por falta de coincidencia o validación.", "warning");
+    }
+  } catch (error) {
+    $("#automaticSyncState").textContent = "No disponible";
+    $("#automaticSyncDetail").textContent = "No se pudo leer el feed automático: " + error.message;
+    addOperationsEvent("No se pudo sincronizar el feed automático: " + error.message, "warning");
+  } finally {
+    automaticSyncInProgress = false;
+  }
+}
+
 async function bootstrapHistoricalData() {
   // Solo inicializa instalaciones realmente vacías. Nunca reemplaza datos locales.
   if (state.draws.length || state.calendar.length) return;
@@ -664,4 +730,5 @@ async function bootstrapHistoricalData() {
   }
 }
 
-bootstrapHistoricalData();
+bootstrapHistoricalData().then(() => syncAutomaticResults());
+setInterval(syncAutomaticResults, 15 * 60 * 1000);

@@ -271,7 +271,7 @@ function drawCard(draw) {
   return `<article class="history-item">
     <header><span>${new Date(draw.date + "T12:00:00").toLocaleDateString("es-DO")} · Universo ${draw.universe}</span><span class="verification-tag ${verificationClass}">${verificationLabel}</span></header>
     <p>${balls}</p>
-    <div class="record-meta">Fuente primaria: ${escapeHtml(source)}${secondary ? " · Contraste: " + escapeHtml(secondary) : ""}</div>
+    <div class="record-meta">Fuente de registro: ${escapeHtml(source)}${secondary ? " · Contraste: " + escapeHtml(secondary) : ""}</div>
   </article>`;
 }
 

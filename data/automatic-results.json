@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T07:54:07.088Z",
+  "generatedAt": "2026-12-26T07:37:12.091Z",
   "timeZone": "America/Santo_Domingo",
   "schedule": "01:30 UTC (21:30 America/Santo_Domingo)",
   "policy": {
@@ -14,7 +14,7 @@
   "sources": {
     "loteriasHoy": {
       "url": "https://loteriashoy.net/leidsa/leidsa-super-kino-tv/",
-      "sha256": "fd46dd8488485083d98b0883fe903be7dabb94768f91a56dd225ae36a7965afe"
+      "sha256": "a3f7c1fe4c550c84c9f80fd4dfeeb14db38c1fc58fc2675813925fe2a89851c4"
     },
     "laBanca": {
       "url": "https://labanca.do/loterias/leidsa/super-kino-tv/archivo/2026-12/",

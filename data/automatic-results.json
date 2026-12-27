@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T07:37:12.091Z",
+  "generatedAt": "2026-12-27T07:35:16.501Z",
   "timeZone": "America/Santo_Domingo",
   "schedule": "01:30 UTC (21:30 America/Santo_Domingo)",
   "policy": {
@@ -14,11 +14,11 @@
   "sources": {
     "loteriasHoy": {
       "url": "https://loteriashoy.net/leidsa/leidsa-super-kino-tv/",
-      "sha256": "a3f7c1fe4c550c84c9f80fd4dfeeb14db38c1fc58fc2675813925fe2a89851c4"
+      "sha256": "4817f44ca1a4768fff34b197034828d42b3c0509b9c542c0c34b76a1b47458d4"
     },
     "laBanca": {
       "url": "https://labanca.do/loterias/leidsa/super-kino-tv/archivo/2026-12/",
-      "sha256": "a43f5c80694c03dbf055e25a50e6a4c59818eaf363a7bccd63af91574f485ca7"
+      "sha256": "f1e84d33c61e9000c42acbbb1cde7fcb12a34517e14682b48e6eff4d78300f20"
     }
   },
   "matchedDates": [
@@ -27,10 +27,13 @@
     "2026-12-11",
     "2026-12-18",
     "2026-12-20",
-    "2026-12-21"
+    "2026-12-21",
+    "2026-12-26"
   ],
   "held": [],
-  "newlyAddedDates": [],
+  "newlyAddedDates": [
+    "2026-12-26"
+  ],
   "draws": [
     {
       "date": "2026-12-02",
@@ -266,6 +269,46 @@
           "url": "https://labanca.do/loterias/leidsa/super-kino-tv/archivo/2026-12/"
         },
         "checkedAt": "2026-12-23T16:40:11.788Z"
+      },
+      "sources": {
+        "loteriasHoy": "https://loteriashoy.net/leidsa/leidsa-super-kino-tv/",
+        "laBanca": "https://labanca.do/loterias/leidsa/super-kino-tv/archivo/2026-12/"
+      }
+    },
+    {
+      "date": "2026-12-26",
+      "universe": 84,
+      "numbers": [
+        1,
+        2,
+        3,
+        4,
+        9,
+        10,
+        11,
+        12,
+        17,
+        28,
+        41,
+        47,
+        49,
+        52,
+        55,
+        56,
+        62,
+        74,
+        78,
+        79
+      ],
+      "source": "Verificación automática: Loterías Hoy + La Banca",
+      "verification": {
+        "status": "secondary_match",
+        "primarySource": "Loterías Hoy (fuente externa)",
+        "secondarySource": {
+          "name": "La Banca",
+          "url": "https://labanca.do/loterias/leidsa/super-kino-tv/archivo/2026-12/"
+        },
+        "checkedAt": "2026-12-27T07:35:16.501Z"
       },
       "sources": {
         "loteriasHoy": "https://loteriashoy.net/leidsa/leidsa-super-kino-tv/",

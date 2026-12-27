@@ -8,7 +8,9 @@ const domi = date => '<li><time datetime="' + date + '">fecha</time><div aria-la
 const lb = (date, values=nums) => '<a class="row" href="/' + date + '/"><div>' +
   values.map(n=>'<span class="mini">' + n + '</span>').join("") + '</div></a>';
 const makeFetch = (rightHtml) => async url => ({
-  ok: true, headers: { get: () => "text/html" }, text: async () => url.includes("domiloto") ? domi("2026-12-20") : rightHtml
+  ok: true, headers: { get: () => "text/html" }, text: async () => url.includes("domiloto")
+    ? "<html><body>" + domi("2026-12-20") + "<!--" + "x".repeat(600) + "--></body></html>"
+    : rightHtml
 });
 
 test("publishes only exact same-date two-source matches", async () => {

@@ -1,4 +1,4 @@
-const SOURCES = ["loteriasHoy", "laBanca"];
+const SOURCES = ["domiloto", "laBanca"];
 
 function validDate(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? "")) return false;
@@ -10,14 +10,16 @@ function extractNumbers(fragment, pattern) {
   return [...fragment.matchAll(pattern)].map(match => Number(match[1]));
 }
 
-export function parseLoteriasHoyHtml(html) {
+export function parseDomiLotoHtml(html) {
   const records = [];
-  const rows = html.matchAll(/<div class="whl-history__row">([\s\S]*?)<\/ol>\s*<\/div>/gi);
+  const rows = html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi);
   for (const row of rows) {
     const fragment = row[1];
-    const date = fragment.match(/href="[^"]*\/(\d{4}-\d{2}-\d{2})\/"/i)?.[1];
-    const numbers = extractNumbers(fragment, /<span class="whl-ball__n">(\d{1,2})<\/span>/gi);
-    if (date && numbers.length) records.push({ source: "loteriasHoy", date, numbers });
+    const date = fragment.match(/<time\b[^>]*datetime="(20\d{2}-\d{2}-\d{2})"/i)?.[1];
+    const label = fragment.match(/aria-label="Números:\s*([^"]+)"/i)?.[1];
+    if (!date || !label) continue;
+    const numbers = extractNumbers(label, /(\d{1,2})/g);
+    records.push({ source: "domiloto", date, numbers });
   }
   return records;
 }
@@ -50,7 +52,7 @@ export function compareExternalDraws(records, { universeMax } = {}) {
 
   const bySource = new Map(records.map(record => [record?.source, record]));
   if (SOURCES.some(source => !bySource.has(source)) || bySource.size !== 2) {
-    return { status: "incomplete", matched: false, importAllowed: false, reason: "Se requieren registros únicos de Loterías Hoy y La Banca." };
+    return { status: "incomplete", matched: false, importAllowed: false, reason: "Se requieren registros únicos de DomiLoto y La Banca." };
   }
 
   const [a, b] = SOURCES.map(source => bySource.get(source));
@@ -67,7 +69,7 @@ export function compareExternalDraws(records, { universeMax } = {}) {
     return { status: "invalid-record", matched: false, importAllowed: false, reason: invalid.filter(Boolean).join(" ") };
   }
   if (a.date !== b.date) {
-    return { status: "date-conflict", matched: false, importAllowed: false, dates: { loteriasHoy: a.date, laBanca: b.date }, reason: "Las fuentes no asignan el resultado a la misma fecha." };
+    return { status: "date-conflict", matched: false, importAllowed: false, dates: { domiloto: a.date, laBanca: b.date }, reason: "Las fuentes no asignan el resultado a la misma fecha." };
   }
 
   const left = [...a.numbers].sort((x, y) => x - y);
@@ -87,8 +89,8 @@ export function compareExternalDraws(records, { universeMax } = {}) {
   };
 }
 
-export function compareExternalHistories(loteriasHoyHtml, laBancaHtml, { universeMax } = {}) {
-  const left = parseLoteriasHoyHtml(loteriasHoyHtml);
+export function compareExternalHistories(domiLotoHtml, laBancaHtml, { universeMax } = {}) {
+  const left = parseDomiLotoHtml(domiLotoHtml);
   const right = parseLaBancaHtml(laBancaHtml);
   const rightByDate = new Map(right.map(record => [record.date, record]));
   const leftByDate = new Map(left.map(record => [record.date, record]));
@@ -98,7 +100,7 @@ export function compareExternalHistories(loteriasHoyHtml, laBancaHtml, { univers
     { universeMax }
   ));
   return {
-    loteriasHoyRecords: left.length,
+    domilotoRecords: left.length,
     laBancaRecords: right.length,
     overlapDates,
     matchedDates: comparisons.filter(item => item.status === "matched-pending-review").map(item => item.date),

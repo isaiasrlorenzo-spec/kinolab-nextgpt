@@ -1,0 +1,33 @@
+name: KinoLab DomiLoto live integration test
+
+on:
+  push:
+    branches:
+      - feat/replace-results-source-domiloto
+    paths:
+      - ".github/workflows/source-live-integration.yml"
+      - "tests/automatic-results.test.js"
+      - "scripts/sync-automatic-results.mjs"
+
+permissions:
+  contents: read
+
+jobs:
+  live-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run complete regression suite
+        run: npm test
+      - name: Fetch DomiLoto and La Banca and build a non-publishing preview feed
+        run: node scripts/sync-automatic-results.mjs
+      - name: Upload read-only preview feed
+        uses: actions/upload-artifact@v4
+        with:
+          name: kinolab-domiloto-preview-feed
+          path: data/automatic-results.json
+          retention-days: 7

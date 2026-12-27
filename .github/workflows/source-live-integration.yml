@@ -6,6 +6,7 @@ on:
       - feat/replace-results-source-domiloto
     paths:
       - ".github/workflows/source-live-integration.yml"
+      - "tests/automatic-results.test.js"
 
 permissions:
   contents: read

@@ -1,0 +1,31 @@
+name: KinoLab source extraction and comparison
+
+on:
+  push:
+    branches:
+      - test/source-replacement-validation
+    paths:
+      - ".github/workflows/source-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Extract candidate records and compare with La Banca
+        run: node scripts/probe-result-sources.mjs
+      - name: Upload extraction and comparison report
+        uses: actions/upload-artifact@v4
+        with:
+          name: kinolab-source-validation
+          path: |
+            source-probe-report.json
+            probe-*.html
+          retention-days: 7

@@ -7,7 +7,8 @@ import { incorporateDraws } from "./predictions.js";
 import { analyzeLearning } from "./learning.js";
 import { analyzeExperimentalLab } from "./experimental-lab.js";
 import { probeLeidsaConnection } from "./operations.js";
-import { getTrainingDrawsBefore, getDrawsThroughDate } from "./chronology.js";
+import { getDrawsThroughDate } from "./chronology.js";
+import { generateRetrospectiveComparison } from "./retrospective.js";
 
 let state = loadState();
 state = { ...state, calendar: Array.isArray(state.calendar) ? state.calendar : [], predictions: Array.isArray(state.predictions) ? state.predictions : [], learningHistory: Array.isArray(state.learningHistory) ? state.learningHistory : [] };
@@ -247,8 +248,7 @@ function render() {
     discrepancy: "Discrepancia entre fuentes"
   };
   $("#calendarHistory").innerHTML = calendarEntries.length ? calendarEntries.map(entry =>
-    `<article class="history-item"><header><span>${new Date(entry.date + "T12:00:00").toLocaleDateString("es-DO")}</span><span>${labels[entry.status] || entry.status}</span></header><p>${escapeHtml(entry.note || "Sin nota")}${entry.source ? "<br>Fuente: " + escapeHtml(entry.source) : ""}</p></article>`
-  ).join("") : '<div class="empty-state">Todavía no hay fechas clasificadas.</div>';
+    `<article class="history-item"><header><span>${new Date(entry.date + "T12:00:00").toLocaleDateString("es-DO")}</span><span>${labels[entry.status] || entry.status}</span></header><p>${escapeHtml(entry.note || "Sin nota")}${entry.source ? "<br>Fuente: " + escapeHtml(entry.source) : ""}</p></article>`  ).join("") : '<div class="empty-state">Todavía no hay fechas clasificadas.</div>';
   renderBacktest();
   renderLearning();
   renderExperimentalLab();
@@ -429,9 +429,9 @@ function generateAndCompare() {
     return;
   }
   try {
-    const trainingDraws = getTrainingDrawsBefore(state.draws, targetDraw.date);
-    currentPlays = generateExperimentalPlays(trainingDraws, targetDraw.universe);
-    renderPredictionResults(currentPlays, targetDraw, getTrainingDrawsBefore(state.draws, targetDraw.date).length);
+    const comparison = generateRetrospectiveComparison(state.draws, targetDraw);
+    currentPlays = comparison.plays;
+    renderPredictionResults(currentPlays, targetDraw, comparison.trainingDraws.length);
   } catch (error) {
     currentPlays = [];
     $("#predictionResults").innerHTML = '<div class="prediction-card prediction-empty">No hay suficientes sorteos anteriores a la fecha seleccionada.</div>';
@@ -497,8 +497,7 @@ $("#previewImport").addEventListener("click", async () => {
   }
 });
 
-$("#loadAnnualHistory").addEventListener("click", async () => {
-  const output = $("#importPreview");
+$("#loadAnnualHistory").addEventListener("click", async () => {  const output = $("#importPreview");
   const button = $("#loadAnnualHistory");
   pendingImport = null;
   $("#confirmImport").disabled = true;

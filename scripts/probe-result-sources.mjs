@@ -20,22 +20,22 @@ async function probe(source) {
       signal: AbortSignal.timeout(25000)
     });
     const html = await response.text();
-    const title = html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1]?.replace(/<[^>]+>/g,"").replace(/\\s+/g," ").trim() ?? null;
+    const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim() ?? null;
     const clean = html
-      .replace(/<script[\\s\\S]*?<\\/script>/gi," ")
-      .replace(/<style[\\s\\S]*?<\\/style>/gi," ")
+      .replace(/<script[\s\S]*?<\/script>/gi," ")
+      .replace(/<style[\s\S]*?<\/style>/gi," ")
       .replace(/<[^>]+>/g," ")
       .replace(/&nbsp;|&#160;/gi," ")
       .replace(/&amp;/gi,"&")
-      .replace(/&#(\\d+);/g,(_,n)=>String.fromCharCode(Number(n)))
-      .replace(/\\s+/g," ");
+      .replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(Number(n)))
+      .replace(/\s+/g," ");
     await writeFile("probe-" + source.key + ".html", html);
     return {
       ...source, status: response.status, ok: response.ok, finalUrl: response.url,
       contentType: response.headers.get("content-type"), bytes: Buffer.byteLength(html),
-      title, kinoMentions: (clean.match(/kino\\s*tv|super\\s*kino/gi)||[]).length,
-      dateMentions: (clean.match(/(?:20\\d{2}-\\d{2}-\\d{2}|\\d{1,2}\\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\\s+del?\\s+20\\d{2}|(?:lun|mar|mié|mie|jue|vie|sáb|sab|dom)[,.]?\\s+\\d{1,2}\\s+(?:ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)[a-z]*\\s+20\\d{2})/gi)||[]).slice(0,20),
-      hasTwentyNumberRun: /(?:\\b(?:0?[1-9]|[1-7]\\d|8[0-4])\\b[\\s,|-]*){20}/.test(clean),
+      title, kinoMentions: (clean.match(/kino\s*tv|super\s*kino/gi)||[]).length,
+      dateMentions: (clean.match(/(?:20\d{2}-\d{2}-\d{2}|\d{1,2}\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\s+del?\s+20\d{2}|(?:lun|mar|mié|mie|jue|vie|sáb|sab|dom)[,.]?\s+\d{1,2}\s+(?:ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)[a-z]*\s+20\d{2})/gi)||[]).slice(0,20),
+      hasTwentyNumberRun: /(?:\b(?:0?[1-9]|[1-7]\d|8[0-4])\b[\s,|-]*){20}/.test(clean),
       cloudflareChallenge: /just a moment|cf-chl-|cloudflare ray id/i.test(html.slice(0,20000)),
       sha256: createHash("sha256").update(html).digest("hex")
     };

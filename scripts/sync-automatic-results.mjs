@@ -1,11 +1,11 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { compareExternalDraws, parseLaBancaHtml, parseLoteriasHoyHtml } from "../src/source-comparison.js";
+import { compareExternalDraws, parseLaBancaHtml, parseDomiLotoHtml } from "../src/source-comparison.js";
 
 const OUTPUT = new URL("../data/automatic-results.json", import.meta.url);
 const SOURCES = {
-  loteriasHoy: "https://loteriashoy.net/leidsa/leidsa-super-kino-tv/",
-  laBanca: month => `https://labanca.do/loterias/leidsa/super-kino-tv/archivo/${month}/`
+  domiloto: "https://domiloto.com/loterias/leidsa/kino-tv/",
+  laBanca: month => \`https://labanca.do/loterias/leidsa/super-kino-tv/archivo/\${month}/\`
 };
 
 export function santoDomingoMonth(now = new Date()) {
@@ -27,11 +27,11 @@ async function fetchHtml(url, fetchImpl) {
     redirect: "follow",
     signal: AbortSignal.timeout(25000)
   });
-  if (!response.ok) throw new Error(`HTTP ${response.status} al consultar ${url}`);
+  if (!response.ok) throw new Error(\`HTTP \${response.status} al consultar \${url}\`);
   const type = response.headers.get("content-type") || "";
-  if (type && !type.toLowerCase().includes("text/html")) throw new Error(`Respuesta no HTML desde ${url}`);
+  if (type && !type.toLowerCase().includes("text/html")) throw new Error(\`Respuesta no HTML desde \${url}\`);
   const html = await response.text();
-  if (html.length < 500) throw new Error(`Respuesta incompleta desde ${url}`);
+  if (html.length < 500) throw new Error(\`Respuesta incompleta desde \${url}\`);
   return html;
 }
 
@@ -45,12 +45,12 @@ async function readPrevious() {
 
 export async function buildAutomaticFeed({ fetchImpl = fetch, previous = { schemaVersion: 1, draws: [] }, now = new Date() } = {}) {
   const month = santoDomingoMonth(now);
-  const urls = { loteriasHoy: SOURCES.loteriasHoy, laBanca: SOURCES.laBanca(month) };
+  const urls = { domiloto: SOURCES.domiloto, laBanca: SOURCES.laBanca(month) };
   const [leftHtml, rightHtml] = await Promise.all([
-    fetchHtml(urls.loteriasHoy, fetchImpl),
+    fetchHtml(urls.domiloto, fetchImpl),
     fetchHtml(urls.laBanca, fetchImpl)
   ]);
-  const left = parseLoteriasHoyHtml(leftHtml);
+  const left = parseDomiLotoHtml(leftHtml);
   const right = parseLaBancaHtml(rightHtml);
   const rightByDate = new Map(right.map(record => [record.date, record]));
   const leftByDate = new Map(left.map(record => [record.date, record]));
@@ -70,10 +70,10 @@ export async function buildAutomaticFeed({ fetchImpl = fetch, previous = { schem
       date,
       universe: universeFor(date),
       numbers: comparison.numbers,
-      source: "Verificación automática: Loterías Hoy + La Banca",
+      source: "Verificación automática: DomiLoto + La Banca",
       verification: {
         status: "secondary_match",
-        primarySource: "Loterías Hoy (fuente externa)",
+        primarySource: "DomiLoto (fuente externa)",
         secondarySource: { name: "La Banca", url: urls.laBanca },
         checkedAt: now.toISOString()
       },
@@ -111,7 +111,7 @@ export async function buildAutomaticFeed({ fetchImpl = fetch, previous = { schem
       modifyPredictions: false
     },
     sources: {
-      loteriasHoy: { url: urls.loteriasHoy, sha256: createHash("sha256").update(leftHtml).digest("hex") },
+      domiloto: { url: urls.domiloto, sha256: createHash("sha256").update(leftHtml).digest("hex") },
       laBanca: { url: urls.laBanca, sha256: createHash("sha256").update(rightHtml).digest("hex") }
     },
     matchedDates: overlaps.filter(date => matched.some(item => item.date === date)),
@@ -122,11 +122,11 @@ export async function buildAutomaticFeed({ fetchImpl = fetch, previous = { schem
   return feed;
 }
 
-if (process.argv[1] && new URL(`file://${process.argv[1]}`).href === import.meta.url) {
+if (process.argv[1] && new URL(\`file://\${process.argv[1]}\`).href === import.meta.url) {
   const previous = await readPrevious();
   const feed = await buildAutomaticFeed({ previous });
   await mkdir(new URL("../data/", import.meta.url), { recursive: true });
-  await writeFile(OUTPUT, JSON.stringify(feed, null, 2) + "\n");
+  await writeFile(OUTPUT, JSON.stringify(feed, null, 2) + "\\n");
   console.log(JSON.stringify({
     generatedAt: feed.generatedAt,
     matchedDates: feed.matchedDates,

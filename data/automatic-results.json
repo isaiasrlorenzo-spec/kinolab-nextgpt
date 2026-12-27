@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T07:35:16.501Z",
+  "generatedAt": "2026-12-27T19:23:57.748Z",
   "timeZone": "America/Santo_Domingo",
   "schedule": "01:30 UTC (21:30 America/Santo_Domingo)",
   "policy": {
@@ -31,9 +31,7 @@
     "2026-12-26"
   ],
   "held": [],
-  "newlyAddedDates": [
-    "2026-12-26"
-  ],
+  "newlyAddedDates": [],
   "draws": [
     {
       "date": "2026-12-02",

@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { buildAutomaticFeed } from "../scripts/sync-automatic-results.mjs";
 
 const nums = [3,6,12,18,21,22,31,33,37,48,53,54,55,56,64,68,72,73,75,76];
-const lh = date => `<div class="whl-history__row"><a href="/${date}/">Fecha</a><ol>${nums.map(n=>`<li><span class="whl-ball__n">${n}</span></li>`).join("")}</ol></div>`;
-const lb = (date, values=nums) => `<a class="row" href="/${date}/"><div>${values.map(n=>`<span class="mini">${n}</span>`).join("")}</div></a>`;
+const domi = date => \`<li><time datetime="\${date}">fecha</time><div aria-label="Números: \${nums.map(n=>String(n).padStart(2,"0")).join(", ")}"></div></li>\`;
+const lb = (date, values=nums) => \`<a class="row" href="/\${date}/"><div>\${values.map(n=>\`<span class="mini">\${n}</span>\`).join("")}</div></a>\`;
 const makeFetch = (rightHtml) => async url => ({
-  ok: true, headers: { get: () => "text/html" }, text: async () => url.includes("loteriashoy") ? lh("2026-12-20") : rightHtml
+  ok: true, headers: { get: () => "text/html" }, text: async () => url.includes("domiloto") ? domi("2026-12-20") : rightHtml
 });
 
 test("publishes only exact same-date two-source matches", async () => {

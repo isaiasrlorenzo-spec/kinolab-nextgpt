@@ -1,0 +1,32 @@
+name: KinoLab candidate source probe
+
+on:
+  push:
+    branches:
+      - test/source-replacement-probe
+    paths:
+      - ".github/workflows/source-probe.yml"
+      - "scripts/probe-result-sources.mjs"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Probe candidate result sources from GitHub Actions
+        run: node scripts/probe-result-sources.mjs
+      - name: Preserve read-only diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: kinolab-source-probe
+          path: |
+            source-probe-report.json
+            probe-*.html
+          retention-days: 7

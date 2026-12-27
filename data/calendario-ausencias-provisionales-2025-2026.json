@@ -1,0 +1,65 @@
+{
+  "app": "KinoLab Next",
+  "schemaVersion": 1,
+  "kind": "calendar-only-import",
+  "description": "Ocho fechas ausentes del historial de RDLotto, guardadas como supuestos provisionales. No son suspensiones oficiales confirmadas.",
+  "calendar": [
+    {
+      "date": "2025-12-24",
+      "status": "no_draw_assumed",
+      "note": "Historial RDLotto de diciembre de 2025: no muestra resultado para esta fecha; ausencia provisional, no confirmación oficial.",
+      "source": "https://rdlotto.com/leidsa/super-kino-tv/history/2025/12",
+      "provisional": true
+    },
+    {
+      "date": "2025-12-25",
+      "status": "no_draw_assumed",
+      "note": "Historial RDLotto de diciembre de 2025: no muestra resultado para esta fecha; ausencia provisional, no confirmación oficial.",
+      "source": "https://rdlotto.com/leidsa/super-kino-tv/history/2025/12",
+      "provisional": true
+    },
+    {
+      "date": "2025-12-31",
+      "status": "no_draw_assumed",
+      "note": "Historial RDLotto de diciembre de 2025: no muestra resultado para esta fecha; ausencia provisional, no confirmación oficial.",
+      "source": "https://rdlotto.com/leidsa/super-kino-tv/history/2025/12",
+      "provisional": true
+    },
+    {
+      "date": "2026-01-01",
+      "status": "no_draw_assumed",
+      "note": "Historial RDLotto de enero de 2026: el primer resultado publicado es del 2 de enero; ausencia provisional, no confirmación oficial.",
+      "source": "https://rdlotto.com/leidsa/super-kino-tv/history/2026/01",
+      "provisional": true
+    },
+    {
+      "date": "2026-04-02",
+      "status": "no_draw_assumed",
+      "note": "Historial RDLotto de abril de 2026: pasa del 1 al 4 de abril sin mostrar resultados del 2 ni del 3; ausencia provisional, no confirmación oficial.",
+      "source": "https://rdlotto.com/leidsa/super-kino-tv/history/2026/04",
+      "provisional": true
+    },
+    {
+      "date": "2026-04-03",
+      "status": "no_draw_assumed",
+      "note": "Historial RDLotto de abril de 2026: pasa del 1 al 4 de abril sin mostrar resultados del 2 ni del 3; ausencia provisional, no confirmación oficial.",
+      "source": "https://rdlotto.com/leidsa/super-kino-tv/history/2026/04",
+      "provisional": true
+    },
+    {
+      "date": "2026-08-20",
+      "status": "no_draw_assumed",
+      "note": "Historial RDLotto de agosto de 2026: pasa del 19 al 22 de agosto sin mostrar resultados del 20 ni del 21; ausencia provisional, no confirmación oficial.",
+      "source": "https://rdlotto.com/leidsa/super-kino-tv/history/2026/08",
+      "provisional": true
+    },
+    {
+      "date": "2026-08-21",
+      "status": "no_draw_assumed",
+      "note": "Historial RDLotto de agosto de 2026: pasa del 19 al 22 de agosto sin mostrar resultados del 20 ni del 21; ausencia provisional, no confirmación oficial.",
+      "source": "https://rdlotto.com/leidsa/super-kino-tv/history/2026/08",
+      "provisional": true
+    }
+  ],
+  "draws": []
+}

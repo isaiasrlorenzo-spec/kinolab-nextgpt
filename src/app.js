@@ -7,6 +7,7 @@ import { incorporateDraws } from "./predictions.js";
 import { analyzeLearning } from "./learning.js";
 import { analyzeExperimentalLab } from "./experimental-lab.js";
 import { probeLeidsaConnection } from "./operations.js";
+import { getTrainingDrawsBefore, getDrawsThroughDate } from "./chronology.js";
 
 let state = loadState();
 state = { ...state, calendar: Array.isArray(state.calendar) ? state.calendar : [], predictions: Array.isArray(state.predictions) ? state.predictions : [], learningHistory: Array.isArray(state.learningHistory) ? state.learningHistory : [] };
@@ -408,9 +409,10 @@ function generateNextPrediction() {
   if (ordered.length < 12) { message.className = "form-message error"; message.textContent = "Se necesitan al menos 12 sorteos anteriores para generar las cuatro jugadas."; return; }
   const baseDraw = ordered[ordered.length - 1];
   try {
-    learningReport = analyzeLearning(ordered);
-    const plays = generateExperimentalPlays(ordered, baseDraw.universe, learningReport.config);
-    const prediction = { id: crypto.randomUUID(), status: "pending", baseDrawDate: baseDraw.date, targetDrawDate: null, createdAt: new Date().toISOString(), trainingCount: ordered.length, universe: baseDraw.universe, learning: { status: learningReport.status, reason: learningReport.reason, config: { ...learningReport.config }, validationDelta: learningReport.delta || 0 }, plays: plays.map(play => ({ ...play, numbers: [...play.numbers] })) };
+    const trainingDraws = getDrawsThroughDate(ordered, baseDraw.date);
+    learningReport = analyzeLearning(trainingDraws);
+    const plays = generateExperimentalPlays(trainingDraws, baseDraw.universe, learningReport.config);
+    const prediction = { id: crypto.randomUUID(), status: "pending", baseDrawDate: baseDraw.date, targetDrawDate: null, createdAt: new Date().toISOString(), trainingCount: trainingDraws.length, universe: baseDraw.universe, learning: { status: learningReport.status, reason: learningReport.reason, config: { ...learningReport.config }, validationDelta: learningReport.delta || 0 }, plays: plays.map(play => ({ ...play, numbers: [...play.numbers] })) };
     state = { ...state, predictions: [...(state.predictions || []).filter(item => item.status !== "pending"), prediction] };
     saveState(state);
     renderFrozenPrediction(prediction);
@@ -426,8 +428,7 @@ function generateAndCompare() {
     message.textContent = "Selecciona un sorteo válido para realizar la comparación.";
     return;
   }
-  const trainingDraws = state.draws.filter(draw => draw.date < targetDraw.date)
-    .sort((a, b) => a.date.localeCompare(b.date));
+  const trainingDraws = getTrainingDrawsBefore(state.draws, targetDraw.date);
   try {
     currentPlays = generateExperimentalPlays(trainingDraws);
     renderPredictionResults(currentPlays, targetDraw, trainingDraws.length);

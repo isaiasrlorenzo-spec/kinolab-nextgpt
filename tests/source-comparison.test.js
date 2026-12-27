@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import {
   compareExternalDraws,
   compareExternalHistories,
-  parseLaBancaHtml,
-  parseLoteriasHoyHtml
+  parseDomiLotoHtml,
+  parseLaBancaHtml
 } from "../src/source-comparison.js";
 
 const numbers = [3, 6, 12, 18, 21, 22, 31, 33, 37, 48, 53, 54, 55, 56, 64, 68, 72, 73, 75, 76];
 const pair = (a = numbers, b = numbers, dateA = "2026-12-20", dateB = dateA) => [
-  { source: "loteriasHoy", date: dateA, numbers: a },
+  { source: "domiloto", date: dateA, numbers: a },
   { source: "laBanca", date: dateB, numbers: b }
 ];
 
@@ -35,27 +35,26 @@ test("invalid records are rejected for count, duplicates, invalid date, and univ
 });
 
 test("missing sources and invalid configuration are rejected", () => {
-  assert.equal(compareExternalDraws([{ source: "loteriasHoy", date: "2026-12-20", numbers }], { universeMax: 84 }).status, "incomplete");
+  assert.equal(compareExternalDraws([{ source: "domiloto", date: "2026-12-20", numbers }], { universeMax: 84 }).status, "incomplete");
   assert.equal(compareExternalDraws(pair(), {}).status, "invalid-config");
 });
 
-test("source-specific parsers extract dated draw rows and exactly 20 values", () => {
-  const lh = '<div class="whl-history__row"><a class="whl-history__date" href="/2026-12-20/">Dom 20 Dic 2026</a><ol>' +
-    numbers.map(n => '<li><span class="whl-ball__n">' + String(n).padStart(2, "0") + '</span></li>').join("") +
-    '</ol></div>';
+test("source-specific parsers extract DomiLoto date and exactly 20 numbers", () => {
+  const domi = '<li><time datetime="2026-12-20">20 dic 2026</time><div aria-label="Números: ' +
+    numbers.map(n => String(n).padStart(2, "0")).join(", ") + '"></div></li>';
   const lb = '<a class="row" href="/loterias/leidsa/super-kino-tv/2026-12-20/"><div class="minis">' +
     numbers.map(n => '<span class="mini">' + n + '</span>').join("") +
     '</div></a>';
-  assert.deepEqual(parseLoteriasHoyHtml(lh)[0], { source: "loteriasHoy", date: "2026-12-20", numbers });
+  assert.deepEqual(parseDomiLotoHtml(domi)[0], { source: "domiloto", date: "2026-12-20", numbers });
   assert.deepEqual(parseLaBancaHtml(lb)[0], { source: "laBanca", date: "2026-12-20", numbers });
 });
 
 test("history comparison reports matching dates but never enables import", () => {
-  const lh = '<div class="whl-history__row"><a href="/2026-12-20/">20 Dic</a><ol>' +
-    numbers.map(n => '<span class="whl-ball__n">' + n + '</span>').join("") + '</ol></div>';
+  const domi = '<li><time datetime="2026-12-20">20 dic</time><div aria-label="Números: ' +
+    numbers.map(n => String(n).padStart(2, "0")).join(", ") + '"></div></li>';
   const lb = '<a class="row" href="/2026-12-20/"><div class="minis">' +
     numbers.map(n => '<span class="mini">' + n + '</span>').join("") + '</div></a>';
-  const result = compareExternalHistories(lh, lb, { universeMax: 84 });
+  const result = compareExternalHistories(domi, lb, { universeMax: 84 });
   assert.deepEqual(result.matchedDates, ["2026-12-20"]);
   assert.equal(result.importAllowed, false);
 });

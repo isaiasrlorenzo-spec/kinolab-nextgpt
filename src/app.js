@@ -428,10 +428,10 @@ function generateAndCompare() {
     message.textContent = "Selecciona un sorteo válido para realizar la comparación.";
     return;
   }
-  const trainingDraws = getTrainingDrawsBefore(state.draws, targetDraw.date);
   try {
-    currentPlays = generateExperimentalPlays(trainingDraws);
-    renderPredictionResults(currentPlays, targetDraw, trainingDraws.length);
+    const trainingDraws = getTrainingDrawsBefore(state.draws, targetDraw.date);
+    currentPlays = generateExperimentalPlays(trainingDraws, targetDraw.universe);
+    renderPredictionResults(currentPlays, targetDraw, getTrainingDrawsBefore(state.draws, targetDraw.date).length);
   } catch (error) {
     currentPlays = [];
     $("#predictionResults").innerHTML = '<div class="prediction-card prediction-empty">No hay suficientes sorteos anteriores a la fecha seleccionada.</div>';

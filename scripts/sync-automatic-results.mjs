@@ -5,7 +5,7 @@ import { compareExternalDraws, parseLaBancaHtml, parseDomiLotoHtml } from "../sr
 const OUTPUT = new URL("../data/automatic-results.json", import.meta.url);
 const SOURCES = {
   domiloto: "https://domiloto.com/loterias/leidsa/kino-tv/",
-  laBanca: month => \`https://labanca.do/loterias/leidsa/super-kino-tv/archivo/\${month}/\`
+  laBanca: month => "https://labanca.do/loterias/leidsa/super-kino-tv/archivo/" + month + "/"
 };
 
 export function santoDomingoMonth(now = new Date()) {
@@ -27,11 +27,11 @@ async function fetchHtml(url, fetchImpl) {
     redirect: "follow",
     signal: AbortSignal.timeout(25000)
   });
-  if (!response.ok) throw new Error(\`HTTP \${response.status} al consultar \${url}\`);
+  if (!response.ok) throw new Error("HTTP " + response.status + " al consultar " + url);
   const type = response.headers.get("content-type") || "";
-  if (type && !type.toLowerCase().includes("text/html")) throw new Error(\`Respuesta no HTML desde \${url}\`);
+  if (type && !type.toLowerCase().includes("text/html")) throw new Error("Respuesta no HTML desde " + url);
   const html = await response.text();
-  if (html.length < 500) throw new Error(\`Respuesta incompleta desde \${url}\`);
+  if (html.length < 500) throw new Error("Respuesta incompleta desde " + url);
   return html;
 }
 
@@ -122,11 +122,11 @@ export async function buildAutomaticFeed({ fetchImpl = fetch, previous = { schem
   return feed;
 }
 
-if (process.argv[1] && new URL(\`file://\${process.argv[1]}\`).href === import.meta.url) {
+if (process.argv[1] && new URL("file://" + process.argv[1]).href === import.meta.url) {
   const previous = await readPrevious();
   const feed = await buildAutomaticFeed({ previous });
   await mkdir(new URL("../data/", import.meta.url), { recursive: true });
-  await writeFile(OUTPUT, JSON.stringify(feed, null, 2) + "\\n");
+  await writeFile(OUTPUT, JSON.stringify(feed, null, 2) + "\n");
   console.log(JSON.stringify({
     generatedAt: feed.generatedAt,
     matchedDates: feed.matchedDates,

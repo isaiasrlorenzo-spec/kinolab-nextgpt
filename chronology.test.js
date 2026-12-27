@@ -59,11 +59,14 @@ test("real 2025-12-06 to 2026-12-06 history plus 22/23/26 operational results: p
   const draw23 = { date: "2026-12-23", universe: 84, numbers: [1,3,10,16,21,23,24,28,31,44,50,65,70,73,75,76,77,79,80,83] };
   const target26 = automatic.draws.find(item => item.date === "2026-12-26");
   assert.ok(target26, "the operational feed must contain the actual 26-Dec draw");
-  const operational = [...historical.draws, ...automatic.draws.filter(item => item.date !== "2026-12-26"), draw22, draw23, target26];
+  const operationalByDate = new Map([...historical.draws, ...automatic.draws, draw22, draw23].map(item => [item.date, item]));
+  operationalByDate.set(target26.date, target26);
   const future27 = draw("2026-12-27");
-  operational.push(future27);
+  operationalByDate.set(future27.date, future27);
+  const operational = [...operationalByDate.values()];
   const training = getTrainingDrawsBefore(operational, "2026-12-26");
-  const expectedTraining = [...historical.draws, ...automatic.draws.filter(item => item.date < "2026-12-26"), draw22, draw23]
+  const expectedTraining = [...operationalByDate.values()]
+    .filter(item => item.date < "2026-12-26")
     .sort((a, b) => a.date.localeCompare(b.date));
   const actualTraining = [...training].sort((a, b) => a.date.localeCompare(b.date));
   assert.deepEqual(actualTraining.map(item => item.date), expectedTraining.map(item => item.date));

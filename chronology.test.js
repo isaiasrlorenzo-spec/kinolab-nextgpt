@@ -23,3 +23,28 @@ test("invalid target dates are rejected rather than silently weakening the cutof
   assert.throws(() => getTrainingDrawsBefore([draw("2026-12-23")], "26/12/2026"));
   assert.throws(() => getDrawsThroughDate([], "2026-02-30"));
 });
+
+test("the actual retrospective generator is unchanged when target and future draws are already stored", async () => {
+  const { generateExperimentalPlays } = await import("./src/predictor.js");
+  const earlier = Array.from({ length: 12 }, (_, index) => ({
+    date: new Date(Date.UTC(2026, 11, index + 1)).toISOString().slice(0, 10),
+    universe: 84,
+    numbers: Array.from({ length: 20 }, (_, n) => ((index * 7 + n * 3) % 84) + 1)
+  }));
+  const draw22 = { date: "2026-12-22", universe: 84, numbers: [13,15,18,29,31,32,43,44,50,51,54,56,58,60,68,75,77,79,81,83] };
+  const draw23 = { date: "2026-12-23", universe: 84, numbers: [1,3,10,16,21,23,24,28,31,44,50,65,70,73,75,76,77,79,80,83] };
+  const target26 = { date: "2026-12-26", universe: 84, numbers: [1,2,3,4,9,10,11,12,17,28,41,47,49,52,55,56,62,74,78,79] };
+  const future27 = draw("2026-12-27");
+  const operationalHistory = [...earlier, draw22, draw23, target26, future27];
+  const training = getTrainingDrawsBefore(operationalHistory, target26.date);
+  const playsWithOperationalHistory = generateExperimentalPlays(training, target26.universe);
+  const playsWithOnlyPastHistory = generateExperimentalPlays([...earlier, draw22, draw23], target26.universe);
+  assert.deepEqual(playsWithOperationalHistory.map(play => play.numbers), playsWithOnlyPastHistory.map(play => play.numbers));
+  assert.deepEqual(training.map(item => item.date).slice(-2), ["2026-12-22", "2026-12-23"]);
+  assert.ok(training.every(item => item.date < target26.date));
+  assert.equal(operationalHistory.includes(target26), true);
+  assert.equal(operationalHistory.includes(future27), true);
+  const targetSet = new Set(target26.numbers);
+  const hits = playsWithOperationalHistory.map(play => play.numbers.filter(number => targetSet.has(number)).length);
+  assert.deepEqual(hits, playsWithOnlyPastHistory.map(play => play.numbers.filter(number => targetSet.has(number)).length));
+});

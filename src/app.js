@@ -683,10 +683,12 @@ function renderAutomaticFeedStatus(feed) {
   const stale = ageHours > 36;
   tag.textContent = heldCount ? "REVISIÓN REQUERIDA" : stale ? "FEED DESACTUALIZADO" : "FEED PUBLICADO";
   tag.className = "operations-tag" + (heldCount || stale ? " operations-tag-warning" : " operations-tag-safe");
-  $("#operationsOverall").textContent = stale ? "Feed automático desactualizado" : "Automatización en servidores activa";
-  $("#operationsSummary").textContent = stale
-    ? "La última publicación del feed supera las 36 horas. Revisa la ejecución programada de GitHub Actions."
-    : "Feed publicado por GitHub Actions; la sincronización local consulta esta copia cada 15 minutos.";
+  $("#operationsOverall").textContent = heldCount ? "Hay resultados pendientes de revisión" : stale ? "Feed automático desactualizado" : "Último feed publicado recientemente";
+  $("#operationsSummary").textContent = heldCount
+    ? "La última ejecución dejó resultados retenidos. Revisa el resumen de GitHub Actions antes de incorporarlos."
+    : stale
+      ? "La última publicación del feed supera las 36 horas. Revisa la ejecución programada de GitHub Actions."
+      : "El feed publicado por GitHub Actions se consulta localmente cada 15 minutos. Este indicador refleja la antigüedad del feed, no el estado en vivo del workflow.";
   const domilotoUrl = feed.sources?.domiloto?.url;
   const laBancaUrl = feed.sources?.laBanca?.url;
   if (domilotoUrl) $("#domilotoSourceLink").href = domilotoUrl;

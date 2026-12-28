@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, appendFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { compareExternalDraws, parseLaBancaHtml, parseDomiLotoHtml } from "../src/source-comparison.js";
 
@@ -21,18 +21,44 @@ function universeFor(date) {
   return date >= "2026-09-15" ? 84 : 80;
 }
 
-async function fetchHtml(url, fetchImpl) {
-  const response = await fetchImpl(url, {
-    headers: { "user-agent": "KinoLab-Next-Automatic-Results/1.0", accept: "text/html,application/xhtml+xml" },
-    redirect: "follow",
-    signal: AbortSignal.timeout(25000)
-  });
-  if (!response.ok) throw new Error("HTTP " + response.status + " al consultar " + url);
-  const type = response.headers.get("content-type") || "";
-  if (type && !type.toLowerCase().includes("text/html")) throw new Error("Respuesta no HTML desde " + url);
-  const html = await response.text();
-  if (html.length < 500) throw new Error("Respuesta incompleta desde " + url);
-  return html;
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+export async function fetchHtmlWithRetry(url, fetchImpl = fetch, {
+  attempts = 3,
+  delayMs = 1000,
+  sleep = wait
+} = {}) {
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const response = await fetchImpl(url, {
+        headers: { "user-agent": "KinoLab-Next-Automatic-Results/1.0", accept: "text/html,application/xhtml+xml" },
+        redirect: "follow",
+        signal: AbortSignal.timeout(25000)
+      });
+      if (!response.ok) {
+        const error = new Error("HTTP " + response.status + " al consultar " + url);
+        const retryable = response.status === 408 || response.status === 429 || response.status >= 500;
+        if (!retryable || attempt === attempts) throw error;
+        lastError = error;
+      } else {
+        const type = response.headers.get("content-type") || "";
+        if (type && !type.toLowerCase().includes("text/html")) {
+          throw new Error("Respuesta no HTML desde " + url);
+        }
+        const html = await response.text();
+        if (html.length < 500) throw new Error("Respuesta incompleta desde " + url);
+        return html;
+      }
+    } catch (error) {
+      lastError = error;
+      const isHttpClientError = /^HTTP 4\d\d/.test(error?.message || "") &&
+        !/^HTTP (408|429)/.test(error.message);
+      if (isHttpClientError || attempt === attempts) throw error;
+    }
+    await sleep(delayMs * (2 ** (attempt - 1)));
+  }
+  throw lastError || new Error("No fue posible consultar " + url);
 }
 
 async function readPrevious() {
@@ -47,8 +73,8 @@ export async function buildAutomaticFeed({ fetchImpl = fetch, previous = { schem
   const month = santoDomingoMonth(now);
   const urls = { domiloto: SOURCES.domiloto, laBanca: SOURCES.laBanca(month) };
   const [leftHtml, rightHtml] = await Promise.all([
-    fetchHtml(urls.domiloto, fetchImpl),
-    fetchHtml(urls.laBanca, fetchImpl)
+    fetchHtmlWithRetry(urls.domiloto, fetchImpl),
+    fetchHtmlWithRetry(urls.laBanca, fetchImpl)
   ]);
   const left = parseDomiLotoHtml(leftHtml);
   const right = parseLaBancaHtml(rightHtml);
@@ -127,11 +153,26 @@ if (process.argv[1] && new URL("file://" + process.argv[1]).href === import.meta
   const feed = await buildAutomaticFeed({ previous });
   await mkdir(new URL("../data/", import.meta.url), { recursive: true });
   await writeFile(OUTPUT, JSON.stringify(feed, null, 2) + "\n");
-  console.log(JSON.stringify({
+  const summary = {
     generatedAt: feed.generatedAt,
     matchedDates: feed.matchedDates,
     newlyAddedDates: feed.newlyAddedDates,
     held: feed.held,
     totalPublishedDraws: feed.draws.length
-  }, null, 2));
+  };
+  console.log(JSON.stringify(summary, null, 2));
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const lines = [
+      "## KinoLab · Informe de sincronización",
+      "",
+      "- Fecha de ejecución: " + summary.generatedAt,
+      "- Fechas coincidentes entre ambas fuentes: " + summary.matchedDates.length,
+      "- Nuevos resultados incorporados: " + (summary.newlyAddedDates.length ? summary.newlyAddedDates.join(", ") : "ninguno"),
+      "- Registros retenidos para revisión: " + summary.held.length,
+      "- Total de sorteos en el feed: " + summary.totalPublishedDraws,
+      "- Histórico y predicciones: sin modificaciones",
+      ""
+    ];
+    await appendFile(process.env.GITHUB_STEP_SUMMARY, lines.join("\n"));
+  }
 }

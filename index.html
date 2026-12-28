@@ -167,10 +167,24 @@
           <article class="metric-card"><span>Histórico local</span><strong id="operationsDrawCount">0</strong><small id="operationsHistoryDetail">Sorteos almacenados en este dispositivo</small></article>
           <article class="metric-card"><span>Sincronización automática</span><strong class="metric-text" id="automaticSyncState">Consultando…</strong><small id="automaticSyncDetail">Feed externo de dos fuentes · revisión cada 15 minutos</small></article>
         </div>
+        <section class="panel operations-feed-panel">
+          <div class="panel-heading"><div><p class="eyebrow">AUTOMATIZACIÓN EN SERVIDORES</p><h3>Estado de la sincronización</h3></div><span class="operations-tag" id="feedStatusTag">CONSULTANDO</span></div>
+          <div class="operations-feed-grid">
+            <div><span>Última actualización del feed</span><strong id="feedGeneratedAt">—</strong></div>
+            <div><span>Fechas cotejadas</span><strong id="feedMatchedCount">—</strong></div>
+            <div><span>Resultados retenidos</span><strong id="feedHeldCount">—</strong></div>
+            <div><span>Sorteos publicados en el feed</span><strong id="feedDrawCount">—</strong></div>
+          </div>
+          <div class="operations-source-list">
+            <div><span class="operations-source-dot" id="domilotoSourceDot"></span><div><b>DomiLoto</b><small id="domilotoSourceState">Pendiente de consulta</small></div><a href="https://domiloto.com/loterias/leidsa/kino-tv/" target="_blank" rel="noopener noreferrer">Abrir fuente</a></div>
+            <div><span class="operations-source-dot" id="laBancaSourceDot"></span><div><b>La Banca</b><small id="laBancaSourceState">Pendiente de consulta</small></div><a href="https://labanca.do/loterias/leidsa/super-kino-tv/archivo/2026-12/" target="_blank" rel="noopener noreferrer">Abrir fuente</a></div>
+          </div>
+          <p class="field-hint">El feed refleja la última ejecución publicada por GitHub Actions. Que el feed pueda leerse no significa que las fuentes se hayan consultado en ese mismo instante.</p>
+        </section>
         <div class="operations-grid">
           <section class="panel">
             <div class="panel-heading"><div><p class="eyebrow">FUENTES DE VERIFICACIÓN</p><h3>Verificación de resultados</h3></div><span class="operations-tag" id="leidsaTag">PENDIENTE</span></div>
-            <p class="operations-copy">El acceso automático directo a LEIDSA continúa pendiente por restricciones del sitio. Mientras tanto, KinoLab consulta Loterías Hoy y La Banca; solo incorpora sorteos cuando ambas fuentes coinciden exactamente en la fecha y los 20 números. Esta comprobación directa a LEIDSA es independiente de la sincronización automática.</p>
+            <p class="operations-copy">La automatización consulta DomiLoto y La Banca desde servidores de GitHub. Solo publica resultados cuando ambas fuentes coinciden en la fecha y en los 20 números. El acceso directo a LEIDSA se supervisa por separado y no condiciona esta sincronización.</p>
             <div class="operations-actions"><button class="button primary" id="testLeidsaConnection" type="button">Comprobar acceso directo a LEIDSA</button><a class="button subtle" href="https://www.leidsa.com/play/draw/leidsa-kinotv" target="_blank" rel="noopener noreferrer">Abrir resultados LEIDSA</a></div>
             <div id="leidsaConnectionMessage" class="form-message" role="status" aria-live="polite">La sincronización automática funciona de forma independiente. La comprobación directa de LEIDSA aún está pendiente.</div>
           </section>

@@ -643,7 +643,7 @@ function nextScheduledSync(now = new Date()) {
     day.setUTCDate(base.getUTCDate() + offset);
     const weekday = day.getUTCDay();
     const hour = weekday === 0 ? 16 : 21;
-    const minute = weekday === 0 ? 30 : 30;
+    const minute = 30;
     // República Dominicana mantiene UTC-4: la hora UTC se obtiene sumando cuatro horas.
     const candidate = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), hour + 4, minute));
     if (candidate > now) {
@@ -679,8 +679,18 @@ function renderAutomaticFeedStatus(feed) {
   }
   const tag = $("#feedStatusTag");
   const heldCount = Array.isArray(feed.held) ? feed.held.length : 0;
-  tag.textContent = heldCount ? "REVISIÓN REQUERIDA" : "FEED PUBLICADO";
-  tag.className = "operations-tag" + (heldCount ? " operations-tag-warning" : " operations-tag-safe");
+  const ageHours = generated ? (Date.now() - generated.getTime()) / 3600000 : Infinity;
+  const stale = ageHours > 36;
+  tag.textContent = heldCount ? "REVISIÓN REQUERIDA" : stale ? "FEED DESACTUALIZADO" : "FEED PUBLICADO";
+  tag.className = "operations-tag" + (heldCount || stale ? " operations-tag-warning" : " operations-tag-safe");
+  $("#operationsOverall").textContent = stale ? "Feed automático desactualizado" : "Automatización en servidores activa";
+  $("#operationsSummary").textContent = stale
+    ? "La última publicación del feed supera las 36 horas. Revisa la ejecución programada de GitHub Actions."
+    : "Feed publicado por GitHub Actions; la sincronización local consulta esta copia cada 15 minutos.";
+  const domilotoUrl = feed.sources?.domiloto?.url;
+  const laBancaUrl = feed.sources?.laBanca?.url;
+  if (domilotoUrl) $("#domilotoSourceLink").href = domilotoUrl;
+  if (laBancaUrl) $("#laBancaSourceLink").href = laBancaUrl;
 }
 async function syncAutomaticResults() {
   if (automaticSyncInProgress) return;

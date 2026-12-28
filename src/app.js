@@ -632,6 +632,68 @@ render();
 
 
 let automaticSyncInProgress = false;
+function nextScheduledSync(now = new Date()) {
+  const rdDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Santo_Domingo", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(now);
+  const parts = Object.fromEntries(rdDate.map(part => [part.type, part.value]));
+  const base = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));
+  for (let offset = 0; offset <= 7; offset += 1) {
+    const day = new Date(base);
+    day.setUTCDate(base.getUTCDate() + offset);
+    const weekday = day.getUTCDay();
+    const hour = weekday === 0 ? 16 : 21;
+    const minute = 30;
+    // República Dominicana mantiene UTC-4: la hora UTC se obtiene sumando cuatro horas.
+    const candidate = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), hour + 4, minute));
+    if (candidate > now) {
+      return candidate.toLocaleString("es-DO", {
+        timeZone: "America/Santo_Domingo", weekday: "short", day: "2-digit",
+        month: "short", hour: "2-digit", minute: "2-digit"
+      });
+    }
+  }
+  return "No calculada";
+}
+function renderAutomaticFeedStatus(feed) {
+  const generated = feed.generatedAt ? new Date(feed.generatedAt) : null;
+  $("#feedGeneratedAt").textContent = generated && !Number.isNaN(generated.getTime())
+    ? generated.toLocaleString("es-DO", { timeZone: "America/Santo_Domingo", dateStyle: "short", timeStyle: "short" })
+    : "Sin dato";
+  $("#feedNextRun").textContent = nextScheduledSync();
+  $("#feedMatchedCount").textContent = Array.isArray(feed.matchedDates) ? feed.matchedDates.length : "—";
+  $("#feedHeldCount").textContent = Array.isArray(feed.held) ? feed.held.length : "—";
+  $("#feedDrawCount").textContent = feed.draws.length;
+  const sourceConfig = [
+    ["domiloto", "domilotoSourceDot", "domilotoSourceState"],
+    ["laBanca", "laBancaSourceDot", "laBancaSourceState"]
+  ];
+  for (const [key, dotId, stateId] of sourceConfig) {
+    const source = feed.sources?.[key];
+    const dot = $("#" + dotId);
+    dot.classList.toggle("is-ok", Boolean(source?.url && source?.sha256));
+    dot.classList.toggle("is-error", !source?.url || !source?.sha256);
+    $("#" + stateId).textContent = source?.url && source?.sha256
+      ? "Incluida en la última ejecución publicada"
+      : "Sin evidencia en el feed";
+  }
+  const tag = $("#feedStatusTag");
+  const heldCount = Array.isArray(feed.held) ? feed.held.length : 0;
+  const ageHours = generated ? (Date.now() - generated.getTime()) / 3600000 : Infinity;
+  const stale = ageHours > 36;
+  tag.textContent = heldCount ? "REVISIÓN REQUERIDA" : stale ? "FEED DESACTUALIZADO" : "FEED PUBLICADO";
+  tag.className = "operations-tag" + (heldCount || stale ? " operations-tag-warning" : " operations-tag-safe");
+  $("#operationsOverall").textContent = heldCount ? "Hay resultados pendientes de revisión" : stale ? "Feed automático desactualizado" : "Último feed publicado recientemente";
+  $("#operationsSummary").textContent = heldCount
+    ? "La última ejecución dejó resultados retenidos. Revisa el resumen de GitHub Actions antes de incorporarlos."
+    : stale
+      ? "La última publicación del feed supera las 36 horas. Revisa la ejecución programada de GitHub Actions."
+      : "El feed publicado por GitHub Actions se consulta localmente cada 15 minutos. Este indicador refleja la antigüedad del feed, no el estado en vivo del workflow.";
+  const domilotoUrl = feed.sources?.domiloto?.url;
+  const laBancaUrl = feed.sources?.laBanca?.url;
+  if (domilotoUrl) $("#domilotoSourceLink").href = domilotoUrl;
+  if (laBancaUrl) $("#laBancaSourceLink").href = laBancaUrl;
+}
 async function syncAutomaticResults() {
   if (automaticSyncInProgress) return;
   automaticSyncInProgress = true;
@@ -640,6 +702,7 @@ async function syncAutomaticResults() {
     if (!response.ok) throw new Error("HTTP " + response.status);
     const feed = await response.json();
     if (feed.schemaVersion !== 1 || !Array.isArray(feed.draws)) throw new Error("Formato de feed automático no reconocido.");
+    renderAutomaticFeedStatus(feed);
     const pending = [];
     const held = [];
     for (const item of feed.draws) {

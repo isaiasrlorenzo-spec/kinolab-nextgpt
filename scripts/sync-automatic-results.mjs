@@ -72,12 +72,22 @@ async function readPrevious() {
 export async function buildAutomaticFeed({ fetchImpl = fetch, previous = { schemaVersion: 1, draws: [] }, now = new Date() } = {}) {
   const month = santoDomingoMonth(now);
   const urls = { domiloto: SOURCES.domiloto, laBanca: SOURCES.laBanca(month) };
-  const [leftHtml, rightHtml] = await Promise.all([
+  const fetched = await Promise.allSettled([
     fetchHtmlWithRetry(urls.domiloto, fetchImpl),
     fetchHtmlWithRetry(urls.laBanca, fetchImpl)
   ]);
+  const sourceNames = ["DomiLoto", "La Banca"];
+  fetched.forEach((result, index) => {
+    console.log("Fuente " + sourceNames[index] + ": " +
+      (result.status === "fulfilled" ? "consulta HTTP completada" : "ERROR: " + result.reason.message));
+  });
+  if (fetched.some(result => result.status === "rejected")) {
+    throw new Error("No se pudieron consultar ambas fuentes; se reintentará en la próxima comprobación.");
+  }
+  const [leftHtml, rightHtml] = fetched.map(result => result.value);
   const left = parseDomiLotoHtml(leftHtml);
   const right = parseLaBancaHtml(rightHtml);
+  console.log("Registros extraídos: DomiLoto=" + left.length + ", La Banca=" + right.length);
   const rightByDate = new Map(right.map(record => [record.date, record]));
   const leftByDate = new Map(left.map(record => [record.date, record]));
   const overlaps = [...leftByDate.keys()].filter(date => rightByDate.has(date)).sort();
@@ -140,6 +150,10 @@ export async function buildAutomaticFeed({ fetchImpl = fetch, previous = { schem
       domiloto: { url: urls.domiloto, sha256: createHash("sha256").update(leftHtml).digest("hex") },
       laBanca: { url: urls.laBanca, sha256: createHash("sha256").update(rightHtml).digest("hex") }
     },
+    sourceChecks: {
+      domiloto: { status: "fetched", records: left.length },
+      laBanca: { status: "fetched", records: right.length }
+    },
     matchedDates: overlaps.filter(date => matched.some(item => item.date === date)),
     held,
     newlyAddedDates: added,
@@ -152,10 +166,21 @@ if (process.argv[1] && new URL("file://" + process.argv[1]).href === import.meta
   const previous = await readPrevious();
   const feed = await buildAutomaticFeed({ previous });
   await mkdir(new URL("../data/", import.meta.url), { recursive: true });
-  await writeFile(OUTPUT, JSON.stringify(feed, null, 2) + "\n");
+  const previousMatched = JSON.stringify(previous.matchedDates || []);
+  const nextMatched = JSON.stringify(feed.matchedDates || []);
+  const previousHeld = JSON.stringify(previous.held || []);
+  const nextHeld = JSON.stringify(feed.held || []);
+  const meaningfulChange = feed.newlyAddedDates.length > 0 ||
+    previousMatched !== nextMatched || previousHeld !== nextHeld;
+  if (meaningfulChange) {
+    await writeFile(OUTPUT, JSON.stringify(feed, null, 2) + "\n");
+  } else {
+    console.log("Sin cambios verificables en el feed; se conserva el archivo para evitar commits repetitivos.");
+  }
   const summary = {
     generatedAt: feed.generatedAt,
     matchedDates: feed.matchedDates,
+    sourceChecks: feed.sourceChecks,
     newlyAddedDates: feed.newlyAddedDates,
     held: feed.held,
     totalPublishedDraws: feed.draws.length

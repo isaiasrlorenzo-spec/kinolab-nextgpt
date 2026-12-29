@@ -1,9 +1,6 @@
 name: KinoLab daily Super Kino TV results
 
 on:
-  push:
-    paths:
-      - ".github/workflows/daily-results.yml"
   schedule:
     # Sunday draw: first check 16:30 RD, then every 10 minutes.
     - cron: "30,40,50 20 * * 0"

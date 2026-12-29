@@ -152,7 +152,17 @@ if (process.argv[1] && new URL("file://" + process.argv[1]).href === import.meta
   const previous = await readPrevious();
   const feed = await buildAutomaticFeed({ previous });
   await mkdir(new URL("../data/", import.meta.url), { recursive: true });
-  await writeFile(OUTPUT, JSON.stringify(feed, null, 2) + "\n");
+  const previousMatched = JSON.stringify(previous.matchedDates || []);
+  const nextMatched = JSON.stringify(feed.matchedDates || []);
+  const previousHeld = JSON.stringify(previous.held || []);
+  const nextHeld = JSON.stringify(feed.held || []);
+  const meaningfulChange = feed.newlyAddedDates.length > 0 ||
+    previousMatched !== nextMatched || previousHeld !== nextHeld;
+  if (meaningfulChange) {
+    await writeFile(OUTPUT, JSON.stringify(feed, null, 2) + "\n");
+  } else {
+    console.log("Sin cambios verificables en el feed; se conserva el archivo para evitar commits repetitivos.");
+  }
   const summary = {
     generatedAt: feed.generatedAt,
     matchedDates: feed.matchedDates,

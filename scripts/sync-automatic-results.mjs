@@ -32,7 +32,12 @@ export async function fetchHtmlWithRetry(url, fetchImpl = fetch, {
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
       const response = await fetchImpl(url, {
-        headers: { "user-agent": "KinoLab-Next-Automatic-Results/1.0", accept: "text/html,application/xhtml+xml" },
+        headers: {
+          "user-agent": "KinoLab-Next-Automatic-Results/1.1",
+          accept: "text/html,application/xhtml+xml",
+          "cache-control": "no-cache, no-store, max-age=0",
+          pragma: "no-cache"
+        },
         redirect: "follow",
         signal: AbortSignal.timeout(25000)
       });
@@ -71,23 +76,41 @@ async function readPrevious() {
 
 export async function buildAutomaticFeed({ fetchImpl = fetch, previous = { schemaVersion: 1, draws: [] }, now = new Date() } = {}) {
   const month = santoDomingoMonth(now);
-  const urls = { domiloto: SOURCES.domiloto, laBanca: SOURCES.laBanca(month) };
+  const urls = {
+    domiloto: SOURCES.domiloto,
+    laBanca: SOURCES.laBanca(month),
+    laBancaLatest: "https://labanca.do/loterias/leidsa/super-kino-tv/"
+  };
+  // Per-run cache-busting plus no-cache headers avoids stale provider pages.
+  const freshUrl = url => {
+    const parsed = new URL(url);
+    parsed.searchParams.set("_kinolab_refresh", String(now.getTime()));
+    return parsed.toString();
+  };
   const fetched = await Promise.allSettled([
-    fetchHtmlWithRetry(urls.domiloto, fetchImpl),
-    fetchHtmlWithRetry(urls.laBanca, fetchImpl)
+    fetchHtmlWithRetry(freshUrl(urls.domiloto), fetchImpl),
+    fetchHtmlWithRetry(freshUrl(urls.laBanca), fetchImpl),
+    fetchHtmlWithRetry(freshUrl(urls.laBancaLatest), fetchImpl)
   ]);
-  const sourceNames = ["DomiLoto", "La Banca"];
+  const labels = ["DomiLoto", "La Banca (archivo)", "La Banca (último resultado)"];
   fetched.forEach((result, index) => {
-    console.log("Fuente " + sourceNames[index] + ": " +
+    console.log(labels[index] + ": " +
       (result.status === "fulfilled" ? "consulta HTTP completada" : "ERROR: " + result.reason.message));
   });
-  if (fetched.some(result => result.status === "rejected")) {
-    throw new Error("No se pudieron consultar ambas fuentes; se reintentará en la próxima comprobación.");
+  if (fetched[0].status === "rejected" || (fetched[1].status === "rejected" && fetched[2].status === "rejected")) {
+    throw new Error("No se pudo consultar DomiLoto o ninguna página de La Banca; se reintentará en la próxima comprobación.");
   }
-  const [leftHtml, rightHtml] = fetched.map(result => result.value);
+  const leftHtml = fetched[0].value;
+  const bancaHtml = fetched.slice(1).filter(result => result.status === "fulfilled").map(result => result.value);
   const left = parseDomiLotoHtml(leftHtml);
-  const right = parseLaBancaHtml(rightHtml);
-  console.log("Registros extraídos: DomiLoto=" + left.length + ", La Banca=" + right.length);
+  const rightByKey = new Map();
+  for (const html of bancaHtml) {
+    for (const record of parseLaBancaHtml(html)) rightByKey.set(record.date, record);
+  }
+  const right = [...rightByKey.values()];
+  const latestDate = records => records.map(record => record.date).sort().at(-1) || null;
+  console.log("Registros extraídos: DomiLoto=" + left.length + " (último " + latestDate(left) +
+    "), La Banca=" + right.length + " (último " + latestDate(right) + ")");
   const rightByDate = new Map(right.map(record => [record.date, record]));
   const leftByDate = new Map(left.map(record => [record.date, record]));
   const overlaps = [...leftByDate.keys()].filter(date => rightByDate.has(date)).sort();
@@ -148,11 +171,20 @@ export async function buildAutomaticFeed({ fetchImpl = fetch, previous = { schem
     },
     sources: {
       domiloto: { url: urls.domiloto, sha256: createHash("sha256").update(leftHtml).digest("hex") },
-      laBanca: { url: urls.laBanca, sha256: createHash("sha256").update(rightHtml).digest("hex") }
+      laBanca: {
+        url: urls.laBanca,
+        latestUrl: urls.laBancaLatest,
+        sha256: createHash("sha256").update(bancaHtml.join("\n<!-- KinoLab source boundary -->\n")).digest("hex")
+      }
     },
     sourceChecks: {
       domiloto: { status: "fetched", records: left.length },
-      laBanca: { status: "fetched", records: right.length }
+      laBanca: {
+        status: "fetched",
+        records: right.length,
+        archiveStatus: fetched[1].status,
+        latestPageStatus: fetched[2].status
+      }
     },
     matchedDates: overlaps.filter(date => matched.some(item => item.date === date)),
     held,

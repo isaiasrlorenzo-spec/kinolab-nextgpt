@@ -6,7 +6,7 @@ import { evaluateHistoricalStrategies, compareHistoricalStrategies } from "./bac
 import { incorporateDraws } from "./predictions.js";
 import { analyzeLearning } from "./learning.js";
 import { analyzeExperimentalLab } from "./experimental-lab.js";
-import { probeLeidsaConnection } from "./operations.js";
+import { probeLeidsaConnection, nextScheduledSync } from "./operations.js";
 import { getDrawsThroughDate } from "./chronology.js";
 import { generateRetrospectiveComparison } from "./retrospective.js";
 
@@ -632,35 +632,18 @@ render();
 
 
 let automaticSyncInProgress = false;
-function nextScheduledSync(now = new Date()) {
-  const rdDate = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Santo_Domingo", year: "numeric", month: "2-digit", day: "2-digit"
-  }).formatToParts(now);
-  const parts = Object.fromEntries(rdDate.map(part => [part.type, part.value]));
-  const base = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));
-  for (let offset = 0; offset <= 7; offset += 1) {
-    const day = new Date(base);
-    day.setUTCDate(base.getUTCDate() + offset);
-    const weekday = day.getUTCDay();
-    const hour = weekday === 0 ? 16 : 21;
-    const minute = 30;
-    // República Dominicana mantiene UTC-4: la hora UTC se obtiene sumando cuatro horas.
-    const candidate = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), hour + 4, minute));
-    if (candidate > now) {
-      return candidate.toLocaleString("es-DO", {
-        timeZone: "America/Santo_Domingo", weekday: "short", day: "2-digit",
-        month: "short", hour: "2-digit", minute: "2-digit"
-      });
-    }
-  }
-  return "No calculada";
-}
 function renderAutomaticFeedStatus(feed) {
   const generated = feed.generatedAt ? new Date(feed.generatedAt) : null;
   $("#feedGeneratedAt").textContent = generated && !Number.isNaN(generated.getTime())
     ? generated.toLocaleString("es-DO", { timeZone: "America/Santo_Domingo", dateStyle: "short", timeStyle: "short" })
     : "Sin dato";
-  $("#feedNextRun").textContent = nextScheduledSync();
+  const nextCheck = nextScheduledSync();
+  $("#feedNextRun").textContent = nextCheck
+    ? nextCheck.toLocaleString("es-DO", {
+      timeZone: "America/Santo_Domingo", weekday: "short", day: "2-digit",
+      month: "short", hour: "2-digit", minute: "2-digit"
+    })
+    : "No calculada";
   $("#feedMatchedCount").textContent = Array.isArray(feed.matchedDates) ? feed.matchedDates.length : "—";
   $("#feedHeldCount").textContent = Array.isArray(feed.held) ? feed.held.length : "—";
   $("#feedDrawCount").textContent = feed.draws.length;

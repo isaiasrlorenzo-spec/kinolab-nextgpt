@@ -46,3 +46,25 @@ test("does not overwrite an existing date", async () => {
   assert.deepEqual(feed.newlyAddedDates, []);
   assert.equal(feed.draws.length, 1);
 });
+
+
+test("extracts and verifies the real 29 December 2026 draw fixture from both providers", async () => {
+  const drawNumbers = [2,9,13,15,20,26,28,38,40,42,45,46,53,57,60,73,74,75,77,80];
+  const domiHtml = '<html><body><li><time datetime="2026-12-29">29 dic 2026</time>' +
+    '<div aria-label="Números: ' + drawNumbers.map(n => String(n).padStart(2, "0")).join(", ") +
+    '"></div></li>' + "x".repeat(600) + "</body></html>";
+  const bancaHtml = '<html><body><a href="/loterias/leidsa/super-kino-tv/2026-12-29/" class="card row featured">' +
+    drawNumbers.map(n => '<span class="mini ball">' + n + '</span>').join("") + '</a></body></html>';
+  const feed = await buildAutomaticFeed({
+    fetchImpl: async url => ({
+      ok: true,
+      headers: { get: () => "text/html" },
+      text: async () => url.includes("domiloto") ? domiHtml : bancaHtml
+    }),
+    now: new Date("2026-12-30T02:10:00.000Z")
+  });
+  assert.deepEqual(feed.newlyAddedDates, ["2026-12-29"]);
+  assert.deepEqual(feed.draws[0].numbers, drawNumbers);
+  assert.deepEqual(feed.matchedDates, ["2026-12-29"]);
+  assert.equal(feed.draws[0].verification.status, "secondary_match");
+});

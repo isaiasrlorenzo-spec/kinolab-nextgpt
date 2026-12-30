@@ -63,3 +63,36 @@ export async function probeLeidsaConnection(fetchImpl = globalThis.fetch) {
     dataImported: false
   };
 }
+
+/**
+ * Devuelve la siguiente comprobación programada, no solo la hora del sorteo.
+ * KinoLab consulta cada diez minutos desde el inicio de cada ventana hasta
+ * las 02:00 del día siguiente, en hora de República Dominicana.
+ */
+export function nextScheduledSync(now = new Date()) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Santo_Domingo",
+    year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(now).map(part => [part.type, part.value]));
+  const base = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));
+
+  for (let offset = 0; offset <= 8; offset += 1) {
+    const day = new Date(base);
+    day.setUTCDate(base.getUTCDate() + offset);
+    const startMinute = day.getUTCDay() === 0 ? 16 * 60 + 30 : 21 * 60 + 30;
+    const endMinute = 26 * 60 + 50;
+
+    for (let minuteOfWindow = startMinute; minuteOfWindow <= endMinute; minuteOfWindow += 10) {
+      const dayOffset = Math.floor(minuteOfWindow / (24 * 60));
+      const minuteOfDay = minuteOfWindow % (24 * 60);
+      const candidateDay = new Date(day);
+      candidateDay.setUTCDate(day.getUTCDate() + dayOffset);
+      const candidate = new Date(Date.UTC(
+        candidateDay.getUTCFullYear(), candidateDay.getUTCMonth(), candidateDay.getUTCDate(),
+        Math.floor(minuteOfDay / 60) + 4, minuteOfDay % 60
+      ));
+      if (candidate > now) return candidate;
+    }
+  }
+  return null;
+}

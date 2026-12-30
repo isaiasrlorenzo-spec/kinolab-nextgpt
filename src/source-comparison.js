@@ -28,10 +28,10 @@ export function parseLaBancaHtml(html) {
   const records = [];
   // Match date-bearing result links even when La Banca changes class ordering
   // or adds extra CSS classes to its archive markup.
-  const rows = html.matchAll(/<a\\b(?=[^>]*\\bhref=["'][^"']*\\/(20\\d{2}-\\d{2}-\\d{2})\\/["'])(?=[^>]*\\bclass=["'][^"']*\\brow\\b)[^>]*>([\\s\\S]*?)<\\/a>/gi);
+  const rows = html.matchAll(/<a\b(?=[^>]*\bhref=["'][^"']*\/(20\d{2}-\d{2}-\d{2})\/["'])(?=[^>]*\bclass=["'][^"']*\brow\b)[^>]*>([\s\S]*?)<\/a>/gi);
   for (const row of rows) {
     const date = row[1];
-    const numbers = [...row[2].matchAll(/<span\\b[^>]*\\bclass=["'][^"']*\\bmini\\b[^"']*["'][^>]*>\\s*(\\d{1,2})\\s*<\\/span>/gi)]
+    const numbers = [...row[2].matchAll(/<span\b[^>]*\bclass=["'][^"']*\bmini\b[^"']*["'][^>]*>\s*(\d{1,2})\s*<\/span>/gi)]
       .map(match => Number(match[1]));
     if (numbers.length) records.push({ source: "laBanca", date, numbers });
   }

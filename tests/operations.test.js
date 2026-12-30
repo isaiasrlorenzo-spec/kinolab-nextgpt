@@ -40,3 +40,15 @@ test("LEIDSA probe rejects non-success HTTP responses", async () => {
     error => error.code === "HTTP_ERROR" && error.status === 503
   );
 });
+
+test("next automatic check advances every ten minutes inside the evening window", async () => {
+  const { nextScheduledSync } = await import("../src/operations.js");
+  const now = new Date("2026-12-30T02:01:00.000Z"); // Tue 22:01 RD.
+  assert.equal(nextScheduledSync(now).toISOString(), "2026-12-30T02:10:00.000Z");
+});
+
+test("next automatic check uses the Sunday 16:30 draw window", async () => {
+  const { nextScheduledSync } = await import("../src/operations.js");
+  const now = new Date("2026-12-27T20:31:00.000Z"); // Sun 16:31 RD.
+  assert.equal(nextScheduledSync(now).toISOString(), "2026-12-27T20:40:00.000Z");
+});

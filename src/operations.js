@@ -80,7 +80,7 @@ export function nextScheduledSync(now = new Date()) {
     const day = new Date(base);
     day.setUTCDate(base.getUTCDate() + offset);
     const startMinute = day.getUTCDay() === 0 ? 16 * 60 + 30 : 21 * 60 + 30;
-    const endMinute = 26 * 60;
+    const endMinute = 26 * 60 + 50;
 
     for (let minuteOfWindow = startMinute; minuteOfWindow <= endMinute; minuteOfWindow += 10) {
       const dayOffset = Math.floor(minuteOfWindow / (24 * 60));

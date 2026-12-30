@@ -664,14 +664,30 @@ function renderAutomaticFeedStatus(feed) {
   const heldCount = Array.isArray(feed.held) ? feed.held.length : 0;
   const ageHours = generated ? (Date.now() - generated.getTime()) / 3600000 : Infinity;
   const stale = ageHours > 36;
-  tag.textContent = heldCount ? "REVISIÓN REQUERIDA" : stale ? "FEED DESACTUALIZADO" : "FEED PUBLICADO";
-  tag.className = "operations-tag" + (heldCount || stale ? " operations-tag-warning" : " operations-tag-safe");
-  $("#operationsOverall").textContent = heldCount ? "Hay resultados pendientes de revisión" : stale ? "Feed automático desactualizado" : "Último feed publicado recientemente";
-  $("#operationsSummary").textContent = heldCount
+  const latestDate = feed.draws?.length ? feed.draws.reduce((latest, item) => item.date > latest ? item.date : latest, "") : "";
+  const nowParts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Santo_Domingo", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date()).map(part => [part.type, part.value]));
+  const localToday = nowParts.year + "-" + nowParts.month + "-" + nowParts.day;
+  const isSunday = new Date(localToday + "T12:00:00").getDay() === 0;
+  const drawStart = isSunday ? 16 * 60 + 30 : 21 * 60 + 30;
+  const minutesNow = Number(nowParts.hour) * 60 + Number(nowParts.minute);
+  const resultExpected = minutesNow >= drawStart || (minutesNow < 3 * 60 && latestDate < localToday);
+  const resultBehind = resultExpected && latestDate < localToday;
+  const needsReview = heldCount > 0;
+  const statusText = needsReview ? "REVISIÓN REQUERIDA" : resultBehind ? "RESULTADO PENDIENTE" : stale ? "FEED DESACTUALIZADO" : "FEED PUBLICADO";
+  const warning = needsReview || resultBehind || stale;
+  tag.textContent = statusText;
+  tag.className = "operations-tag" + (warning ? " operations-tag-warning" : " operations-tag-safe");
+  $("#operationsOverall").textContent = needsReview ? "Hay resultados pendientes de revisión" : resultBehind ? "El sorteo de hoy aún no aparece en el feed" : stale ? "Feed automático desactualizado" : "Último feed publicado recientemente";
+  $("#operationsSummary").textContent = needsReview
     ? "La última ejecución dejó resultados retenidos. Revisa el resumen de GitHub Actions antes de incorporarlos."
-    : stale
-      ? "La última publicación del feed supera las 36 horas. Revisa la ejecución programada de GitHub Actions."
-      : "El feed publicado por GitHub Actions se consulta localmente cada 15 minutos. Este indicador refleja la antigüedad del feed, no el estado en vivo del workflow.";
+    : resultBehind
+      ? "El feed se pudo consultar, pero su último sorteo es anterior a la fecha esperada. Comprueba la ejecución programada y las fuentes externas."
+      : stale
+        ? "La última publicación del feed supera las 36 horas. Revisa la ejecución programada de GitHub Actions."
+        : "El feed publicado por GitHub Actions se consulta localmente cada 15 minutos. Este indicador refleja la antigüedad del feed, no confirma por sí solo que el sorteo de hoy esté incorporado.";
   const domilotoUrl = feed.sources?.domiloto?.url;
   const laBancaUrl = feed.sources?.laBanca?.url;
   if (domilotoUrl) $("#domilotoSourceLink").href = domilotoUrl;

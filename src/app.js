@@ -670,11 +670,18 @@ function renderAutomaticFeedStatus(feed) {
     hour: "2-digit", minute: "2-digit", hourCycle: "h23"
   }).formatToParts(new Date()).map(part => [part.type, part.value]));
   const localToday = nowParts.year + "-" + nowParts.month + "-" + nowParts.day;
-  const isSunday = new Date(localToday + "T12:00:00").getDay() === 0;
+  // Use UTC noon for weekday arithmetic so the browser's own timezone cannot shift the Dominican date.
+  const localDateUtc = new Date(localToday + "T12:00:00Z");
+  const isSunday = localDateUtc.getUTCDay() === 0;
   const drawStart = isSunday ? 16 * 60 + 30 : 21 * 60 + 30;
   const minutesNow = Number(nowParts.hour) * 60 + Number(nowParts.minute);
-  const resultExpected = minutesNow >= drawStart || (minutesNow < 3 * 60 && latestDate < localToday);
-  const resultBehind = resultExpected && latestDate < localToday;
+  // Before 03:00 RD, the expected result belongs to the previous calendar day.
+  const expectedDrawDate = minutesNow >= drawStart
+    ? localToday
+    : minutesNow < 3 * 60
+      ? new Date(localDateUtc.getTime() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+      : "";
+  const resultBehind = Boolean(expectedDrawDate) && latestDate < expectedDrawDate;
   const needsReview = heldCount > 0;
   const statusText = needsReview ? "REVISIÓN REQUERIDA" : resultBehind ? "RESULTADO PENDIENTE" : stale ? "FEED DESACTUALIZADO" : "FEED PUBLICADO";
   const warning = needsReview || resultBehind || stale;

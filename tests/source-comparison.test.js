@@ -60,7 +60,7 @@ test("history comparison reports matching dates but never enables import", () =>
 });
 
 test("La Banca parser accepts reordered attributes and additional CSS classes", () => {
-  const html = '<a href="/loterias/leidsa/super-kino-tv/2026-12-29/" data-id="latest" class="card row featured"><span class="mini ball">2</span>' +
-    numbers.slice(1).map(n => '<span class="mini ball">' + n + '</span>').join("") + '</a>';
+  const html = '<a href="/loterias/leidsa/super-kino-tv/2026-12-29/" data-id="latest" class="card row featured">' +
+    numbers.map(n => '<span class="mini ball">' + n + '</span>').join("") + '</a>';
   assert.deepEqual(parseLaBancaHtml(html), [{ source: "laBanca", date: "2026-12-29", numbers }]);
 });

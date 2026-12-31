@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T08:11:19.262Z",
+  "generatedAt": "2026-12-31T08:13:36.295Z",
   "timeZone": "America/Santo_Domingo",
   "schedule": "01:30 UTC (21:30 America/Santo_Domingo)",
   "policy": {
@@ -14,12 +14,12 @@
   "sources": {
     "domiloto": {
       "url": "https://domiloto.com/loterias/leidsa/kino-tv/",
-      "sha256": "46ffac16484f5df105e4915391add6f9abbccaf3ed0f77fddde0638b9e6336a6"
+      "sha256": "fac34e3a2b9fcc8fcdfd81889d8ef9a1b75afe1dd0e575c1871404cd3e3965a9"
     },
     "laBanca": {
       "url": "https://labanca.do/loterias/leidsa/super-kino-tv/archivo/2026-12/",
       "latestUrl": "https://labanca.do/loterias/leidsa/super-kino-tv/",
-      "sha256": "d4631027ede12300ae34cb02dafbb02dcd03f7747a96ca9953c50759a03723c3"
+      "sha256": "25019b85ea4b55bca7f984718bbc743d2fce76c505bd591f8516482137dc1d72"
     }
   },
   "sourceChecks": {
@@ -29,13 +29,12 @@
     },
     "laBanca": {
       "status": "fetched",
-      "records": 27,
+      "records": 28,
       "archiveStatus": "fulfilled",
       "latestPageStatus": "fulfilled"
     }
   },
   "matchedDates": [
-    "2026-12-16",
     "2026-12-17",
     "2026-12-18",
     "2026-12-19",
@@ -46,11 +45,12 @@
     "2026-12-26",
     "2026-12-27",
     "2026-12-28",
-    "2026-12-29"
+    "2026-12-29",
+    "2026-12-30"
   ],
   "held": [],
   "newlyAddedDates": [
-    "2026-12-29"
+    "2026-12-30"
   ],
   "draws": [
     {
@@ -767,6 +767,47 @@
           "url": "https://labanca.do/loterias/leidsa/super-kino-tv/archivo/2026-12/"
         },
         "checkedAt": "2026-12-30T08:11:19.262Z"
+      },
+      "sources": {
+        "domiloto": "https://domiloto.com/loterias/leidsa/kino-tv/",
+        "laBanca": "https://labanca.do/loterias/leidsa/super-kino-tv/archivo/2026-12/",
+        "laBancaLatest": "https://labanca.do/loterias/leidsa/super-kino-tv/"
+      }
+    },
+    {
+      "date": "2026-12-30",
+      "universe": 84,
+      "numbers": [
+        2,
+        3,
+        4,
+        11,
+        12,
+        14,
+        19,
+        20,
+        22,
+        24,
+        25,
+        26,
+        27,
+        28,
+        32,
+        34,
+        52,
+        58,
+        83,
+        84
+      ],
+      "source": "Verificación automática: DomiLoto + La Banca",
+      "verification": {
+        "status": "secondary_match",
+        "primarySource": "DomiLoto (fuente externa)",
+        "secondarySource": {
+          "name": "La Banca",
+          "url": "https://labanca.do/loterias/leidsa/super-kino-tv/archivo/2026-12/"
+        },
+        "checkedAt": "2026-12-31T08:13:36.295Z"
       },
       "sources": {
         "domiloto": "https://domiloto.com/loterias/leidsa/kino-tv/",

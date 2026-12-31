@@ -104,3 +104,12 @@
 .operations-log-panel{margin-top:14px}.operations-log{display:grid;gap:0}.operations-log-entry{display:grid;grid-template-columns:8px 125px 1fr;gap:10px;align-items:start;padding:11px 0;border-bottom:1px solid var(--line)}.operations-log-entry:last-child{border-bottom:0}
 .operations-log-entry time{font-size:10px;color:#8490a0}.operations-log-entry p{font-size:11px;color:#53647a;margin:0;line-height:1.45}.operations-log-dot{width:7px;height:7px;border-radius:50%;background:#93a0af;margin-top:4px}.operations-log-dot.success{background:#16845f}.operations-log-dot.warning{background:#d69a32}
 @media(max-width:720px){.operations-grid{grid-template-columns:1fr}.operations-banner{align-items:flex-start;flex-direction:column}.operations-log-entry{grid-template-columns:8px 1fr}.operations-log-entry p{grid-column:2}.operations-actions>*{width:100%;justify-content:center}}
+
+
+/* Generaciones experimentales independientes por rango */
+.range-experiment-panel{margin-top:16px}
+.range-experiment-panel .panel-heading{align-items:center}
+.range-experiment-panel .panel-heading>div{min-width:0}
+.range-experiment-panel .field-hint{margin:0 0 10px}
+#generateRangePredictions:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:720px){.range-experiment-panel .panel-heading{align-items:flex-start;flex-direction:column}.range-experiment-panel .panel-heading button{width:100%}}

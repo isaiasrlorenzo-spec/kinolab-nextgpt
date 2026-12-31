@@ -2,6 +2,7 @@ import { loadState, saveState, parseNumbers, validateDraw } from "./domain.js";
 import { previewHistoricalImport } from "./import.js";
 import { CALENDAR_STATUSES, validateCalendarEntry } from "./calendar.js";
 import { generateExperimentalPlays } from "./predictor.js";
+import { generateRangeFrequencyPlays } from "./range-predictor.js";
 import { evaluateHistoricalStrategies, compareHistoricalStrategies } from "./backtest.js";
 import { incorporateDraws } from "./predictions.js";
 import { analyzeLearning } from "./learning.js";
@@ -11,7 +12,7 @@ import { getDrawsThroughDate } from "./chronology.js";
 import { generateRetrospectiveComparison } from "./retrospective.js";
 
 let state = loadState();
-state = { ...state, calendar: Array.isArray(state.calendar) ? state.calendar : [], predictions: Array.isArray(state.predictions) ? state.predictions : [], learningHistory: Array.isArray(state.learningHistory) ? state.learningHistory : [] };
+state = { ...state, calendar: Array.isArray(state.calendar) ? state.calendar : [], predictions: Array.isArray(state.predictions) ? state.predictions : [], rangePredictions: Array.isArray(state.rangePredictions) ? state.rangePredictions : [], learningHistory: Array.isArray(state.learningHistory) ? state.learningHistory : [] };
 let learningReport = analyzeLearning(state.draws);
 let experimentalReport = analyzeExperimentalLab(state.draws);
 
@@ -229,6 +230,7 @@ function render() {
   $("#predictionDrawCount").textContent = String(draws.length);
   $("#predictionUniverse").textContent = draws[0]?.universe ?? "—";
   $("#generatePredictions").disabled = draws.length < 12;
+  $("#generateRangePredictions").disabled = draws.length < 7;
   const comparisonSelect = $("#comparisonDraw");
   const previousSelection = comparisonSelect.value;
   comparisonSelect.innerHTML = draws.map(draw =>
@@ -253,6 +255,7 @@ function render() {
   renderLearning();
   renderExperimentalLab();
   renderLatestPrediction();
+  renderLatestRangePrediction();
 }
 
 function drawCard(draw) {
@@ -418,6 +421,56 @@ function generateNextPrediction() {
     renderFrozenPrediction(prediction);
   } catch (error) { message.className = "form-message error"; message.textContent = error.message || "No se pudieron generar las predicciones."; }
 }
+function renderRangePrediction(prediction) {
+  const output = $("#rangePredictionResults");
+  if (!prediction) {
+    output.innerHTML = '<article class="prediction-card prediction-empty"><h3>Dos jugadas por rango</h3><p>Genera las dos selecciones experimentales basadas en los últimos 7 sorteos.</p></article>';
+    return;
+  }
+  const evaluated = prediction.status === "evaluated";
+  const resultSet = new Set(evaluated ? (prediction.resultNumbers || []) : []);
+  output.innerHTML = prediction.plays.map((play, index) => {
+    const hits = evaluated ? play.numbers.filter(number => resultSet.has(number)) : [];
+    const balls = play.numbers.map(number => {
+      const matched = evaluated && resultSet.has(number);
+      return '<span class="prediction-ball' + (matched ? " is-hit" : "") + '">' + String(number).padStart(2, "0") + '</span>';
+    }).join("");
+    return '<article class="prediction-card"><div class="prediction-card-head"><span class="prediction-index">R' + (index + 1) + '</span><span class="prediction-method">Frecuencia · 7 sorteos</span></div><h3>' + escapeHtml(play.title) + '</h3><div class="prediction-balls">' + balls + '</div><div class="hit-summary"><strong>' + (evaluated ? hits.length + "/10" : "Pendiente") + '</strong><span>' + (evaluated ? "aciertos en el sorteo evaluado" : "sin comparar todavía") + '</span></div><p>' + escapeHtml(play.description) + '</p></article>';
+  }).join("");
+  const baseLabel = new Date(prediction.baseDrawDate + "T12:00:00").toLocaleDateString("es-DO");
+  const message = $("#rangePredictionMessage");
+  message.className = evaluated ? "form-message success" : "form-message";
+  message.textContent = evaluated
+    ? "Jugadas congeladas con el histórico hasta " + baseLabel + " y evaluadas contra " + new Date(prediction.targetDrawDate + "T12:00:00").toLocaleDateString("es-DO") + "."
+    : "Jugadas generadas con los últimos 7 sorteos hasta " + baseLabel + ". Permanecen congeladas hasta el siguiente resultado.";
+}
+function renderLatestRangePrediction() {
+  const latest = [...(state.rangePredictions || [])].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))[0];
+  renderRangePrediction(latest || null);
+}
+function generateRangePredictions() {
+  const message = $("#rangePredictionMessage");
+  const ordered = [...state.draws].sort((a, b) => a.date.localeCompare(b.date));
+  if (ordered.length < 7) {
+    message.className = "form-message error";
+    message.textContent = "Se necesitan al menos 7 sorteos para generar las dos jugadas por rango.";
+    return;
+  }
+  const baseDraw = ordered.at(-1);
+  try {
+    const plays = generateRangeFrequencyPlays(ordered, baseDraw.universe);
+    const prediction = { id: crypto.randomUUID(), status: "pending", baseDrawDate: baseDraw.date,
+      targetDrawDate: null, createdAt: new Date().toISOString(), trainingCount: 7,
+      universe: Number(baseDraw.universe), plays: plays.map(play => ({ ...play, numbers: [...play.numbers] })) };
+    state = { ...state, rangePredictions: [...(state.rangePredictions || []).filter(item => item.status !== "pending"), prediction] };
+    saveState(state);
+    renderRangePrediction(prediction);
+  } catch (error) {
+    message.className = "form-message error";
+    message.textContent = error.message || "No se pudieron generar las jugadas por rango.";
+  }
+}
+
 function generateAndCompare() {
   const message = $("#predictionMessage");
   const selectedDate = $("#comparisonDraw").value;
@@ -441,6 +494,7 @@ function generateAndCompare() {
 }
 
 $("#generatePredictions").addEventListener("click", generateNextPrediction);
+$("#generateRangePredictions").addEventListener("click", generateRangePredictions);
 $("#comparisonDraw").addEventListener("change", generateAndCompare);
 let pendingImport = null;
 
@@ -554,7 +608,7 @@ $("#confirmImport").addEventListener("click", () => {
 });
 
 $("#exportJson").addEventListener("click", () => {
-  const payload = JSON.stringify({ app: "KinoLab Next", schemaVersion: 1, exportedAt: new Date().toISOString(), draws: state.draws, calendar: state.calendar, predictions: state.predictions || [] }, null, 2);
+  const payload = JSON.stringify({ app: "KinoLab Next", schemaVersion: 1, exportedAt: new Date().toISOString(), draws: state.draws, calendar: state.calendar, predictions: state.predictions || [], rangePredictions: state.rangePredictions || [] }, null, 2);
   const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
   const link = document.createElement("a");
   link.href = url;

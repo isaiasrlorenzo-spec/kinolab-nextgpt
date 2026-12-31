@@ -6,7 +6,7 @@ const makeDraw = (day, universe = 84, numbers = []) => ({
   date: "2026-12-" + String(day).padStart(2, "0"), universe, numbers
 });
 
-test("generates ten numbers per range from only the latest seven draws", () => {
+test("generates ten numbers per range from only the latest seven draws, displayed ascending", () => {
   const draws = Array.from({ length: 9 }, (_, index) => makeDraw(index + 1, 84,
     index < 2 ? Array.from({ length: 20 }, (_, n) => 60 + n) :
       [...Array.from({ length: 10 }, (_, n) => n + 1), ...Array.from({ length: 10 }, (_, n) => n + 41)]));
@@ -20,6 +20,17 @@ test("generates ten numbers per range from only the latest seven draws", () => {
   assert.ok(plays[1].numbers.every(number => number >= 41 && number <= 84));
   assert.deepEqual(plays[0].numbers, Array.from({ length: 10 }, (_, index) => index + 1));
   assert.deepEqual(plays[1].numbers, Array.from({ length: 10 }, (_, index) => index + 41));
+  for (const play of plays) assert.deepEqual(play.numbers, [...play.numbers].sort((a, b) => a - b));
+});
+
+test("selects by seven-draw frequency but displays the selected numbers ascending", () => {
+  const draws = Array.from({ length: 7 }, (_, index) => makeDraw(index + 1, 84, [
+    39, 12, 7, 35, 22, 3, 18, 29, 31, 40,
+    45, 51, 63, 72, 84, 48, 57, 66, 75, 80
+  ]));
+  const plays = generateRangeFrequencyPlays(draws, 84);
+  assert.deepEqual(plays[0].numbers, [3, 7, 12, 18, 22, 29, 31, 35, 39, 40]);
+  assert.deepEqual(plays[1].numbers, [45, 48, 51, 57, 63, 66, 72, 75, 80, 84]);
 });
 
 test("limits the upper range to 80 when the active universe is 80", () => {
@@ -28,6 +39,7 @@ test("limits the upper range to 80 when the active universe is 80", () => {
   const plays = generateRangeFrequencyPlays(draws, 80);
   assert.ok(plays[1].numbers.every(number => number >= 41 && number <= 80));
   assert.equal(plays[1].numbers.length, 10);
+  assert.deepEqual(plays[1].numbers, [...plays[1].numbers].sort((a, b) => a - b));
 });
 
 test("requires seven draws and rejects unsupported universes", () => {

@@ -39,11 +39,25 @@ export function incorporateDraws(currentState, incomingDraws) {
     };
   });
 
+  const rangePredictions = (currentState.rangePredictions || []).map(prediction => {
+    if (prediction.status !== "pending" || !prediction.baseDrawDate) return prediction;
+    const resultDraw = newDraws.find(draw => draw.date > prediction.baseDrawDate);
+    if (!resultDraw) return prediction;
+    const resultSet = new Set(resultDraw.numbers);
+    const hitsByRange = {};
+    for (const play of prediction.plays || []) {
+      hitsByRange[play.title] = (play.numbers || []).filter(number => resultSet.has(number)).length;
+    }
+    return { ...prediction, status: "evaluated", targetDrawDate: resultDraw.date,
+      resultNumbers: [...resultDraw.numbers], hitsByRange, evaluatedAt: now };
+  });
+
   return {
     ...currentState,
     draws: [...(currentState.draws || []), ...newDraws]
       .sort((a, b) => a.date.localeCompare(b.date)),
-    predictions
+    predictions,
+    rangePredictions
   };
 }
 

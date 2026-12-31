@@ -127,6 +127,15 @@
           <div><span class="field-hint">Universo detectado</span><strong id="predictionUniverse">—</strong></div>
           <button class="button primary" id="generatePredictions" type="button">Generar 4 jugadas</button>
         </div>
+        <section class="panel range-experiment-panel">
+          <div class="panel-heading"><div><p class="eyebrow">EXPERIMENTO DE DOS RANGOS</p><h3>Frecuencia de los últimos 7 sorteos</h3></div><button class="button primary" id="generateRangePredictions" type="button">Generar 2 jugadas por rango</button></div>
+          <p class="field-hint">Genera dos selecciones independientes de 10 números: una entre 1–40 y otra entre 41–84 (41–80 cuando el universo del sorteo sea 80). Se cuentan las apariciones en los últimos siete sorteos; los empates se resuelven a favor del número menor. No altera las cuatro estrategias principales.</p>
+          <div id="rangePredictionMessage" class="form-message" role="status" aria-live="polite">Estas jugadas se guardan por separado y se evalúan cuando se incorpora el siguiente sorteo.</div>
+          <div id="rangePredictionResults" class="prediction-grid">
+            <article class="prediction-card prediction-empty"><h3>Rango 1–40</h3><p>10 números según su frecuencia en los últimos 7 sorteos.</p></article>
+            <article class="prediction-card prediction-empty"><h3>Rango 41–84</h3><p>10 números según su frecuencia en los últimos 7 sorteos.</p></article>
+          </div>
+        </section>
         <div class="comparison-toolbar panel">
           <div><label for="comparisonDraw">Consulta histórica: comparar contra un sorteo ya realizado</label><select id="comparisonDraw" aria-describedby="comparisonHint"></select></div>
           <p id="comparisonHint" class="field-hint">Esta consulta es retrospectiva y separada de la predicción pendiente. Para generar una jugada nueva para el próximo sorteo, usa «Generar 4 jugadas».</p>

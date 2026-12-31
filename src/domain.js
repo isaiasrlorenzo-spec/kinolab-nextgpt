@@ -31,11 +31,11 @@ export function loadState() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
     if (!parsed || parsed.schemaVersion !== 1 || !Array.isArray(parsed.draws)) {
-      return { schemaVersion: 1, draws: [], calendar: [], predictions: [] };
+      return { schemaVersion: 1, draws: [], calendar: [], predictions: [], rangePredictions: [] };
     }
-    return { ...parsed, calendar: Array.isArray(parsed.calendar) ? parsed.calendar : [], predictions: Array.isArray(parsed.predictions) ? parsed.predictions : [] };
+    return { ...parsed, calendar: Array.isArray(parsed.calendar) ? parsed.calendar : [], predictions: Array.isArray(parsed.predictions) ? parsed.predictions : [], rangePredictions: Array.isArray(parsed.rangePredictions) ? parsed.rangePredictions : [] };
   } catch {
-    return { schemaVersion: 1, draws: [], calendar: [], predictions: [] };
+    return { schemaVersion: 1, draws: [], calendar: [], predictions: [], rangePredictions: [] };
   }
 }
 
@@ -46,6 +46,7 @@ export function saveState(state) {
     draws: state.draws,
     calendar: Array.isArray(state.calendar) ? state.calendar : [],
     predictions: Array.isArray(state.predictions) ? state.predictions : [],
+    rangePredictions: Array.isArray(state.rangePredictions) ? state.rangePredictions : [],
     learningHistory: Array.isArray(state.learningHistory) ? state.learningHistory : []
   }));
 }

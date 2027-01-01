@@ -1,14 +1,7 @@
 name: KinoLab daily Super Kino TV results
 
 on:
-  schedule:
-    # Sunday draw: first check 16:30 RD, then every 10 minutes.
-    - cron: "30,40,50 20 * * 0"
-    - cron: "*/10 21-23 * * 0"
-    - cron: "*/10 0-6 * * 1"
-    # Monday-Saturday draws: first check 21:30 RD, then every 10 minutes.
-    - cron: "30,40,50 1 * * 0,2-6"
-    - cron: "*/10 2-6 * * 0,2-6"
+  # Cloudflare Worker is the sole scheduler.
   workflow_dispatch:
 
 permissions:

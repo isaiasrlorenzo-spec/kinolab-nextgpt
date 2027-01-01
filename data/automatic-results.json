@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T08:13:36.295Z",
+  "generatedAt": "2027-01-01T08:40:18.241Z",
   "timeZone": "America/Santo_Domingo",
   "schedule": "01:30 UTC (21:30 America/Santo_Domingo)",
   "policy": {
@@ -14,12 +14,12 @@
   "sources": {
     "domiloto": {
       "url": "https://domiloto.com/loterias/leidsa/kino-tv/",
-      "sha256": "fac34e3a2b9fcc8fcdfd81889d8ef9a1b75afe1dd0e575c1871404cd3e3965a9"
+      "sha256": "943b6bdd07a54d6c209c112f984cbcb2551c54ac6d1b8173be0930a112e580ba"
     },
     "laBanca": {
-      "url": "https://labanca.do/loterias/leidsa/super-kino-tv/archivo/2026-12/",
+      "url": "https://labanca.do/loterias/leidsa/super-kino-tv/archivo/2027-01/",
       "latestUrl": "https://labanca.do/loterias/leidsa/super-kino-tv/",
-      "sha256": "25019b85ea4b55bca7f984718bbc743d2fce76c505bd591f8516482137dc1d72"
+      "sha256": "e12e35b42ce08243c2b9170614664e261f8de086ee4c8fea062a864aa6945684"
     }
   },
   "sourceChecks": {
@@ -29,8 +29,8 @@
     },
     "laBanca": {
       "status": "fetched",
-      "records": 28,
-      "archiveStatus": "fulfilled",
+      "records": 15,
+      "archiveStatus": "rejected",
       "latestPageStatus": "fulfilled"
     }
   },
@@ -45,13 +45,10 @@
     "2026-12-26",
     "2026-12-27",
     "2026-12-28",
-    "2026-12-29",
-    "2026-12-30"
+    "2026-12-29"
   ],
   "held": [],
-  "newlyAddedDates": [
-    "2026-12-30"
-  ],
+  "newlyAddedDates": [],
   "draws": [
     {
       "date": "2026-12-02",
